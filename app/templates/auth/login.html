@@ -1,20 +1,27 @@
 {% import '_macros.html' as m with context %}
+{% set msgs = get_flashed_messages(with_categories=true) %}
+{% set play_splash = (not msgs) %}
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111315">
 <title>Sign in - {{ company_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fa/css/all.min.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+{% if play_splash %}
+<style>
+  .fp-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#091e34}
+  .login-wrap.has-splash{opacity:0}
+</style>
+{% endif %}
+</head>
 <body>
-{% set msgs = get_flashed_messages(with_categories=true) %}
-{% set play_splash = (not msgs) %}
 {% if play_splash %}
 <div class="fp-splash" id="fpSplash" aria-hidden="true" title="Click to skip">
   <div class="fp-stage">
     <div class="fp-core">
-      <div class="fp-pulse"></div>
-      <i class="fa-solid fa-fingerprint fp-glyph"></i>
+      <div class="fp-aura"></div>
+      <div class="fp-lottie" id="fpLottie"></div>
     </div>
-    <div class="fp-brand">{{ company_name }}</div>
+    <div class="fp-brand" translate="no">{{ company_name }}</div>
   </div>
 </div>
 {% endif %}
@@ -32,29 +39,100 @@
 </form></section></div>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% if play_splash %}
+<script src="{{ url_for('static', filename='vendor/lottie/lottie.min.js') }}"></script>
 <script>
 (function(){
   var splash = document.getElementById('fpSplash');
   var wrap = document.getElementById('loginWrap');
+  var lottieEl = document.getElementById('fpLottie');
   var input = document.getElementById('u');
   var finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
   if (!splash) return;
+
   var done = false;
-  function finish(skip){
+  var expanded = false;
+  var anim = null;
+  var safetyTimer = null;
+
+  function onKey(e){
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      finishSplash(true);
+    }
+  }
+
+  function finishSplash(skip){
     if (done) return;
     done = true;
+    clearTimeout(safetyTimer);
     document.removeEventListener('keydown', onKey);
-    splash.classList.add(skip ? 'is-skip' : 'is-done');
-    if (wrap) wrap.classList.add(skip ? 'instant' : 'is-visible');
+    if (anim) { try { anim.pause(); } catch(_) {} }
+    if (!splash.parentNode) return;
+    if (skip) {
+      splash.classList.add('is-skip');
+      if (wrap) wrap.classList.add('instant');
+    } else {
+      splash.classList.add('is-done');
+      if (wrap) wrap.classList.add('is-visible');
+    }
     setTimeout(function(){
+      if (anim) { try { anim.destroy(); } catch(_) {} }
       if (splash.parentNode) splash.parentNode.removeChild(splash);
       if (input && finePointer) input.focus();
-    }, 340);
+    }, skip ? 220 : 540);
   }
-  function onKey(e){ if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(true); }
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(true); return; }
-  setTimeout(function(){ finish(false); }, 820);
-  splash.addEventListener('click', function(){ finish(true); });
+
+  function triggerExpand(){
+    if (expanded || done) return;
+    expanded = true;
+    splash.classList.add('is-expand');
+    setTimeout(function(){
+      if (wrap) wrap.classList.add('is-visible');
+    }, 240);
+    setTimeout(function(){
+      finishSplash(false);
+    }, 580);
+  }
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finishSplash(true);
+    return;
+  }
+
+  var fpData = {{ fp_json|safe if fp_json else 'null' }};
+  if (window.lottie && lottieEl) {
+    var cfg = {
+      container: lottieEl,
+      renderer: 'svg',
+      loop: false,
+      autoplay: true
+    };
+    if (fpData) {
+      cfg.animationData = fpData;
+    } else {
+      cfg.path = "{{ url_for('static', filename='animations/fingerprint.json') }}";
+    }
+    anim = window.lottie.loadAnimation(cfg);
+    anim.setSpeed(1.55);
+    anim.addEventListener('DOMLoaded', function(){
+      clearTimeout(safetyTimer);
+      safetyTimer = setTimeout(triggerExpand, 3600);
+    });
+    anim.addEventListener('enterFrame', function(e){
+      if (e.currentTime >= 45 && !splash.classList.contains('is-glow')) {
+        splash.classList.add('is-glow');
+      }
+      if (e.currentTime >= 96 && !expanded) {
+        triggerExpand();
+      }
+    });
+    anim.addEventListener('complete', triggerExpand);
+    anim.addEventListener('data_failed', function(){ finishSplash(true); });
+    safetyTimer = setTimeout(triggerExpand, 6000);
+  } else {
+    finishSplash(true);
+  }
+
+  splash.addEventListener('click', function(){ finishSplash(true); });
   document.addEventListener('keydown', onKey);
 })();
 </script>

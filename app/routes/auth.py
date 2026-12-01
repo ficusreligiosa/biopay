@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timedelta
 from urllib.parse import urlparse
 from flask import Blueprint, render_template, request, redirect, url_for, flash
@@ -8,6 +9,16 @@ from ..services import audit
 
 bp = Blueprint("auth", __name__)
 MAX_FAILS, LOCK_MIN = 5, 15
+_FP_JSON = None
+
+
+def _fingerprint_data():
+    global _FP_JSON
+    if _FP_JSON is None:
+        p = os.path.join(os.path.dirname(__file__), "..", "static", "animations", "fingerprint.json")
+        with open(os.path.abspath(p), "r", encoding="utf-8") as fh:
+            _FP_JSON = fh.read()
+    return _FP_JSON
 
 
 def _safe_next(target):
@@ -40,7 +51,7 @@ def login():
                     user.failed_logins = 0
                 db.session.commit()
             flash("Username or password is incorrect, or the account is disabled.", "danger")
-    return render_template("auth/login.html")
+    return render_template("auth/login.html", fp_json=_fingerprint_data())
 
 
 @bp.route("/logout", methods=["POST"])

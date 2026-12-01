@@ -56,18 +56,17 @@ def seed_data(n_emp=24, days=45):
     if User.query.first():
         click.echo("Database already seeded - skipping.")
         return
-    day = Shift(name="General (9:00-18:00)", start_time=time(9, 0), end_time=time(18, 0), grace_minutes=10,
+    day = Shift(name="Office Shift (10:00-18:00)", start_time=time(10, 0), end_time=time(18, 0), grace_minutes=15,
                 half_day_hours=4, full_day_hours=7, overtime_after_minutes=30, weekly_off="6")
     night = Shift(name="Night (22:00-06:00)", start_time=time(22, 0), end_time=time(6, 0), grace_minutes=10,
-                  half_day_hours=4, full_day_hours=6.5, overtime_after_minutes=30, weekly_off="6")
+                  half_day_hours=4, full_day_hours=6.5, overtime_after_minutes=30, weekly_off="6", is_active=False)
     db.session.add_all([day, night])
     depts = [Department(name=n, code=c) for n, c in [("Engineering", "ENG"), ("Human Resources", "HR"), ("Finance", "FIN"),
                                                     ("Sales", "SAL"), ("Operations", "OPS")]]
     db.session.add_all(depts)
-    db.session.add_all([LeaveType(name="Casual Leave", code="CL", is_paid=True, annual_quota=Decimal("12")),
-                        LeaveType(name="Sick Leave", code="SL", is_paid=True, annual_quota=Decimal("10")),
-                        LeaveType(name="Paid Leave", code="PL", is_paid=True, annual_quota=Decimal("15")),
-                        LeaveType(name="Unpaid Leave", code="UL", is_paid=False, annual_quota=None)])
+    db.session.add_all([LeaveType(name="Paid Leave", code="PL", is_paid=True, annual_quota=Decimal("12"), is_active=True),
+                        LeaveType(name="Half Day", code="HD", is_paid=True, annual_quota=Decimal("12"), is_active=True),
+                        LeaveType(name="Unpaid Leave", code="UL", is_paid=False, annual_quota=None, is_active=True)])
     y = date.today().year
     for d, nm in [(date(y, 1, 1), "New Year's Day"), (date(y, 1, 26), "Republic Day"), (date(y, 8, 15), "Independence Day"),
                   (date(y, 10, 2), "Gandhi Jayanti"), (date(y, 12, 25), "Christmas Day")]:
@@ -93,7 +92,7 @@ def seed_data(n_emp=24, days=45):
         e = Employee(employee_code=f"EMP{1001 + i}", full_name=name, email=f"{name.lower().replace(' ', '.')}{i}@example.com",
                      phone=f"98{rnd.randint(10000000, 99999999)}", department=d, designation=rnd.choice(titles[d.name]),
                      joining_date=date.today() - timedelta(days=rnd.randint(120, 900)), status="active",
-                     shift=night if (i == n_emp - 1) else day, device_employee_id=str(101 + i),
+                     shift=day, device_employee_id=str(101 + i),
                      address="Lucknow, Uttar Pradesh")
         e.salaries.append(SalaryComponent(effective_from=e.joining_date, basic=basic, hra=(basic * Decimal("0.4")).quantize(Decimal("1")),
                                           allowances=Decimal(rnd.choice([2000, 3000, 4000])), pf_applicable=True))

@@ -307,46 +307,36 @@ dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .mob-nav a.active{color:var(--blue);background:var(--blue-50)}
 }
 
-/* Ultra-fast startup fingerprint reveal (pure CSS + SVG, zero heavy filter lag) */
+/* Startup Lottie fingerprint splash (glow & full-screen expand) */
 .fp-splash{
   position:fixed;inset:0;z-index:9999;display:grid;place-items:center;
-  background:#111315;overflow:hidden;cursor:pointer;opacity:1;
-  transition:opacity .32s ease,visibility .32s;
+  background:radial-gradient(circle at 50% 48%,#091e34 0%,#050d1c 62%,#02060f 100%);
+  overflow:hidden;cursor:pointer;opacity:1;
+  transition:opacity .5s cubic-bezier(.4,0,.2,1),visibility .5s;
 }
-.fp-splash.is-done,.fp-splash.is-skip{opacity:0;visibility:hidden;pointer-events:none}
-.fp-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-.fp-core{position:relative;width:96px;height:96px;display:grid;place-items:center}
-.fp-pulse{
-  position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle,rgba(15,118,110,.38) 0%,rgba(15,118,110,0) 70%);
-  transform:scale(.85);opacity:0;
-  animation:fpRingOut .95s cubic-bezier(.22,1,.36,1) forwards;
+.fp-splash.is-done{opacity:0;visibility:hidden;pointer-events:none}
+.fp-splash.is-skip{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s}
+.fp-stage{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.fp-core{position:relative;width:320px;height:320px;display:grid;place-items:center}
+.fp-lottie{
+  position:relative;z-index:2;width:320px;height:320px;
+  transform:scale(1);opacity:1;will-change:transform,opacity;
+  transition:transform .8s cubic-bezier(.55,.06,.35,1),opacity .7s ease;
 }
-.fp-glyph{
-  position:relative;z-index:2;font-size:48px;color:#34d399;line-height:1;
-  transform:scale(.92);opacity:0;
-  animation:fpGlyphPop .95s cubic-bezier(.22,1,.36,1) forwards;
+.fp-aura{
+  position:absolute;inset:35px;border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(circle,rgba(0,228,255,.82) 0%,rgba(0,126,255,.55) 38%,rgba(11,26,58,0) 74%);
+  opacity:0;transform:scale(.35);will-change:transform,opacity;
+  transition:transform .8s cubic-bezier(.35,.05,.35,1),opacity .65s ease;
 }
 .fp-brand{
-  color:#f3f4f6;font-weight:700;font-size:1.05rem;letter-spacing:.04em;
-  opacity:0;animation:fpTextIn .75s ease .08s forwards;
+  position:relative;z-index:2;margin-top:-18px;color:#dbeafe;font-weight:700;font-size:1.15rem;letter-spacing:.06em;
+  transition:opacity .35s ease,transform .35s ease;
 }
-.login-wrap.has-splash{opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .35s ease}
+.fp-splash.is-glow .fp-aura{opacity:.45;transform:scale(1.1)}
+.fp-splash.is-expand .fp-lottie{transform:scale(7.5);opacity:0}
+.fp-splash.is-expand .fp-aura{transform:scale(18);opacity:.95}
+.fp-splash.is-expand .fp-brand{opacity:0;transform:translateY(8px) scale(1.08)}
+.login-wrap.has-splash{opacity:0;transform:scale(.97);transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}
 .login-wrap.has-splash.is-visible,.login-wrap.has-splash.instant{opacity:1;transform:none}
-@keyframes fpGlyphPop{
-  0%{opacity:0;transform:scale(.85)}
-  35%{opacity:1;transform:scale(1.04)}
-  72%{opacity:1;transform:scale(1)}
-  100%{opacity:0;transform:scale(1.35)}
-}
-@keyframes fpRingOut{
-  0%{opacity:0;transform:scale(.7)}
-  40%{opacity:.9;transform:scale(1.35)}
-  100%{opacity:0;transform:scale(3.6)}
-}
-@keyframes fpTextIn{
-  0%{opacity:0;transform:translateY(4px)}
-  35%{opacity:1;transform:translateY(0)}
-  80%{opacity:1;transform:translateY(0)}
-  100%{opacity:0}
-}
+@media(max-width:560px){.fp-core,.fp-lottie{width:250px;height:250px}}
