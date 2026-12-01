@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block title %}Raw punch log{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Raw punch log</h1><p>Exactly what the device reported. These records are never edited or deleted by attendance recalculation.</p></div></div>
+<form class="filters" method="get"><div class="field"><label>Employee</label><select name="employee_id"><option value="">All</option>{% for e in employees %}<option value="{{ e.id }}" {{ 'selected' if emp_id == e.id }}>{{ e.full_name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Date</label><input type="date" name="date" value="{{ d.isoformat() if d }}"></div><button class="btn primary">Filter</button><a class="btn" href="{{ url_for('devices.logs') }}">Clear</a></form>
+<div class="tbl-wrap"><table><thead><tr><th>Punch time</th><th>Device</th><th>Device ID</th><th>Employee</th><th>Source</th></tr></thead><tbody>
+{% for l in page.items %}<tr><td class="nowrap">{{ l.punch_time.strftime('%a %d %b %Y, %H:%M:%S') }}</td><td>{{ l.device.name }}</td><td>{{ l.device_user_id }}</td><td>{{ l.employee.full_name if l.employee else 'Unmapped' }}</td><td>{{ l.source }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No punches match.</td></tr>{% endfor %}</tbody></table></div>{{ m.pager(page, 'devices.logs') }}
+{% endblock %}

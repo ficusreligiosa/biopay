@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Leave balances{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Leave balances {{ year }}</h1><p>Remaining = quota minus approved and pending days.</p></div>
+<form class="filters" style="margin:0"><div class="field"><label>Year</label><input type="number" name="year" value="{{ year }}" min="2000" max="2100" style="width:100px"></div><button class="btn primary">Apply</button></form></div>
+<div class="tbl-wrap"><table><thead><tr><th>Employee</th>{% for t in types %}<th class="num">{{ t.name }}</th>{% endfor %}</tr></thead><tbody>
+{% for e, bals in rows %}<tr><td>{{ m.person(e) }}</td>{% for b in bals %}<td class="num">{% if b.remaining is none %}<span class="muted">{{ '%g'|format(b.used) }} used</span>{% else %}<b>{{ '%g'|format(b.remaining) }}</b> <span class="muted small">/ {{ '%g'|format(b.quota) }}</span>{% endif %}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ types|length + 1 }}" class="empty">No employees.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

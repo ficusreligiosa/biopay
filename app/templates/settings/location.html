@@ -1,0 +1,173 @@
+{% extends 'base.html' %}{% block title %}Office Location{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Office Location &amp; Geofence</h1>
+    <p>Restrict employee Web Punch In / Punch Out to your office building perimeter.</p>
+  </div>
+</div>
+
+<div class="grid g-12">
+  <div class="card">
+    <div class="card-head">
+      <h2><i class="fa-solid fa-location-dot" style="color:var(--blue);margin-right:6px;"></i>Geofence Settings</h2>
+      {% if s.geofence_enabled in ('1','true') and s.office_latitude and s.office_longitude %}
+        {{ m.badge('active', 'Active') }}
+      {% else %}
+        {{ m.badge('inactive', 'Disabled') }}
+      {% endif %}
+    </div>
+
+    <form method="post" class="grid" style="gap:14px;" id="locForm">
+      {{ m.csrf() }}
+      <label class="check">
+        <input type="checkbox" name="geofence_enabled" id="gfEnabled" {{ 'checked' if s.geofence_enabled in ('1','true') }}>
+        Require employees to be inside office range for Web Punch
+      </label>
+
+      <div class="field">
+        <label>Office / Building Name</label>
+        <input name="office_location_name" value="{{ s.office_location_name or 'Main Office' }}" placeholder="e.g. Main Office, Plant Gate">
+      </div>
+
+      <div class="grid g-2" style="gap:12px;">
+        <div class="field">
+          <label>Office Latitude</label>
+          <input type="number" step="any" name="office_latitude" id="latInp" value="{{ s.office_latitude }}" placeholder="e.g. 28.613939">
+        </div>
+        <div class="field">
+          <label>Office Longitude</label>
+          <input type="number" step="any" name="office_longitude" id="lngInp" value="{{ s.office_longitude }}" placeholder="e.g. 77.209021">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Allowed Building Radius (meters)</label>
+        <input type="number" min="10" max="5000" name="office_radius_meters" id="radInp" value="{{ s.office_radius_meters or 100 }}">
+        <span class="muted small">Recommended: <b>80m - 150m</b> for an office building (accounts for indoor GPS drift).</span>
+      </div>
+
+      <div class="actions" style="margin-top:4px;">
+        <button type="button" class="btn" id="detectBtn"><i class="fa-solid fa-crosshairs"></i> Use My Current Location</button>
+        <button type="submit" class="btn primary"><i class="fa-solid fa-floppy-disk"></i> Save Office Location</button>
+      </div>
+      <div id="locStatus" class="small muted"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><i class="fa-solid fa-shield-halved" style="color:var(--green);margin-right:6px;"></i>How Location Verification Works</h2></div>
+    <ul class="list">
+      <li><span><b>1. Capture Office Pin</b><br><span class="muted small">Stand inside your office and click "Use My Current Location" (or paste coordinates from Google Maps).</span></span></li>
+      <li><span><b>2. Set Building Radius</b><br><span class="muted small">Choose how far from the pin web punches are allowed (e.g. 100 meters).</span></span></li>
+      <li><span><b>3. Automatic Check on Punch</b><br><span class="muted small">When an employee clicks Punch In / Out, their GPS coordinates are verified on the server before saving attendance.</span></span></li>
+    </ul>
+
+    <div style="margin-top:16px; padding:12px 14px; background:#f8fafc; border:1px solid var(--line); border-radius:10px;">
+      <div class="small" style="margin-bottom:8px;"><b>Current Pinned Coordinates:</b> <span id="pinText">{{ (s.office_latitude ~ ', ' ~ s.office_longitude) if (s.office_latitude and s.office_longitude) else 'Not set yet' }}</span></div>
+      <div class="actions">
+        <a id="mapLink" class="btn sm" target="_blank" rel="noopener" href="{{ 'https://www.google.com/maps?q=' ~ s.office_latitude ~ ',' ~ s.office_longitude if (s.office_latitude and s.office_longitude) else '#' }}" style="{{ '' if (s.office_latitude and s.office_longitude) else 'display:none' }}">
+          <i class="fa-solid fa-map-location-dot"></i> View Pin on Google Maps
+        </a>
+        <button type="button" class="btn sm" id="testDistBtn"><i class="fa-solid fa-ruler"></i> Test My Distance</button>
+      </div>
+      <div id="testDistOut" class="small muted" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var latInp = document.getElementById('latInp');
+  var lngInp = document.getElementById('lngInp');
+  var radInp = document.getElementById('radInp');
+  var gfEnabled = document.getElementById('gfEnabled');
+  var detectBtn = document.getElementById('detectBtn');
+  var testBtn = document.getElementById('testDistBtn');
+  var statusEl = document.getElementById('locStatus');
+  var testOut = document.getElementById('testDistOut');
+  var mapLink = document.getElementById('mapLink');
+  var pinText = document.getElementById('pinText');
+
+  function updatePreview() {
+    var la = parseFloat(latInp.value), lo = parseFloat(lngInp.value);
+    if (!isNaN(la) && !isNaN(lo)) {
+      pinText.textContent = la.toFixed(6) + ', ' + lo.toFixed(6);
+      mapLink.href = 'https://www.google.com/maps?q=' + la + ',' + lo;
+      mapLink.style.display = 'inline-flex';
+    } else {
+      pinText.textContent = 'Not set yet';
+      mapLink.style.display = 'none';
+    }
+  }
+  latInp.addEventListener('input', updatePreview);
+  lngInp.addEventListener('input', updatePreview);
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    var R = 6371000, rad = Math.PI / 180;
+    var dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+    var a = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dl/2)*Math.sin(dl/2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function getGPS(onSuccess, onErr) {
+    if (!navigator.geolocation) {
+      onErr('Geolocation is not supported by this browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(onSuccess, function(err){
+      var msg = err.code === 1 ? 'Location permission denied. Allow location access in browser settings.'
+              : err.code === 2 ? 'Location unavailable. Check device GPS/Wi-Fi.'
+              : 'Location request timed out. Try again.';
+      onErr(msg);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  }
+
+  detectBtn.addEventListener('click', function(){
+    detectBtn.disabled = true;
+    statusEl.textContent = 'Detecting current GPS coordinates...';
+    statusEl.style.color = 'var(--muted)';
+    getGPS(function(pos){
+      detectBtn.disabled = false;
+      latInp.value = pos.coords.latitude.toFixed(6);
+      lngInp.value = pos.coords.longitude.toFixed(6);
+      gfEnabled.checked = true;
+      updatePreview();
+      statusEl.textContent = 'Location captured (accuracy: ~' + Math.round(pos.coords.accuracy) + 'm). Click "Save Office Location" to apply.';
+      statusEl.style.color = '#16a34a';
+    }, function(msg){
+      detectBtn.disabled = false;
+      statusEl.textContent = msg;
+      statusEl.style.color = '#dc2626';
+    });
+  });
+
+  testBtn.addEventListener('click', function(){
+    var ola = parseFloat(latInp.value), olo = parseFloat(lngInp.value), rad = parseFloat(radInp.value) || 100;
+    if (isNaN(ola) || isNaN(olo)) {
+      testOut.textContent = 'Enter or detect office coordinates first.';
+      testOut.style.color = '#dc2626';
+      return;
+    }
+    testBtn.disabled = true;
+    testOut.textContent = 'Measuring distance...';
+    testOut.style.color = 'var(--muted)';
+    getGPS(function(pos){
+      testBtn.disabled = false;
+      var d = Math.round(haversine(ola, olo, pos.coords.latitude, pos.coords.longitude));
+      var inside = d <= rad;
+      testOut.innerHTML = 'You are <b>' + d + 'm</b> away from the pin ' +
+        (inside ? '<span style="color:#16a34a;font-weight:600;">(Inside ' + rad + 'm zone - Punch allowed)</span>'
+                : '<span style="color:#dc2626;font-weight:600;">(Outside ' + rad + 'm zone - Punch blocked)</span>');
+    }, function(msg){
+      testBtn.disabled = false;
+      testOut.textContent = msg;
+      testOut.style.color = '#dc2626';
+    });
+  });
+})();
+</script>
+{% endblock %}

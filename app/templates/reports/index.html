@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports</h1><p>{{ rep.title }}{% if rep.subtitle %} - {{ rep.subtitle }}{% endif %}</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('reports.export', fmt='xlsx') }}?{{ qs }}"><i class="fa-solid fa-file-excel"></i>Excel</a><a class="btn" href="{{ url_for('reports.export', fmt='pdf') }}?{{ qs }}"><i class="fa-solid fa-file-pdf"></i>PDF</a></div></div>
+<div class="tabs">{% for k, label, _ in reports %}<a class="{{ 'on' if k == kind }}" href="{{ url_for('reports.index', type=k) }}">{{ label }}</a>{% endfor %}</div>
+<form class="filters" method="get"><input type="hidden" name="type" value="{{ kind }}">
+{% if kind_type == 'date' %}<div class="field"><label>Date</label><input type="date" name="date" value="{{ p.date.isoformat() }}" max="{{ now.date().isoformat() }}"></div>{% endif %}
+{% if kind_type == 'month' %}<div class="field"><label>Month</label><select name="month">{% for i in range(1,13) %}<option value="{{ i }}" {{ 'selected' if i == p.month }}>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][i-1] }}</option>{% endfor %}</select></div><div class="field"><label>Year</label><input type="number" name="year" value="{{ p.year }}" min="2000" max="2100" style="width:100px"></div>{% endif %}
+{% if kind_type in ('range','employee') %}<div class="field"><label>From</label><input type="date" name="start" value="{{ p.start.isoformat() }}"></div><div class="field"><label>To</label><input type="date" name="end" value="{{ p.end.isoformat() }}" max="{{ now.date().isoformat() }}"></div>{% endif %}
+{% if kind_type == 'employee' %}<div class="field"><label>Employee</label><select name="employee_id"><option value="">Choose...</option>{% for e in employees %}<option value="{{ e.id }}" {{ 'selected' if p.employee_id == e.id }}>{{ e.full_name }} ({{ e.employee_code }})</option>{% endfor %}</select></div>{% elif kind != 'department' %}<div class="field"><label>Department</label><select name="department_id"><option value="">All</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if p.dept == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>{% endif %}
+<button class="btn primary" type="submit">Run report</button></form>
+<div class="tbl-wrap"><table><thead><tr>{% for c in rep.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in rep.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>
+{% else %}<tr><td colspan="{{ rep.columns|length or 1 }}" class="empty">{{ 'Choose an employee to see their attendance.' if kind == 'employee' and not p.employee_id else 'No data for this selection.' }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted small" style="margin-top:10px">{{ rep.rows|length }} row(s)</p>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% block title %}{{ emp.full_name }}{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div class="person" style="gap:16px">{{ m.avatar(emp, 'lg') }}<div><h1>{{ emp.full_name }}</h1><p>{{ emp.designation or 'No designation' }} - {{ emp.department.name if emp.department else 'No department' }} {{ m.badge(emp.status) }}</p></div></div>
+<div class="actions"><a class="btn" href="{{ url_for('reports.index', type='employee', employee_id=emp.id) }}">Attendance report</a>
+<a class="btn" href="{{ url_for('employees.edit', emp_id=emp.id) }}"><i class="fa-solid fa-pen"></i>Edit</a>
+<form method="post" action="{{ url_for('employees.set_status', emp_id=emp.id) }}">{{ m.csrf() }}<button class="btn" data-confirm="{{ 'Deactivate' if emp.status != 'inactive' else 'Reactivate' }} {{ emp.full_name }}? Their login will be {{ 'disabled' if emp.status != 'inactive' else 'enabled' }}.">{{ 'Deactivate' if emp.status != 'inactive' else 'Reactivate' }}</button></form>
+<form method="post" action="{{ url_for('employees.delete', emp_id=emp.id) }}">{{ m.csrf() }}<button class="btn danger" data-confirm="Permanently delete this employee? This only works if they have no history.">Delete</button></form></div></div>
+<div class="grid g-12" style="margin-bottom:16px">
+<div class="card"><div class="card-head"><h2>Details</h2></div><dl class="kv">
+<dt>Employee ID</dt><dd>{{ emp.employee_code }}</dd><dt>Email</dt><dd>{{ emp.email }}</dd><dt>Phone</dt><dd>{{ emp.phone or '-' }}</dd>
+<dt>Date of birth</dt><dd>{{ emp.date_of_birth.strftime('%d %b %Y') if emp.date_of_birth else '-' }}</dd>
+<dt>Joined</dt><dd>{{ emp.joining_date.strftime('%d %b %Y') }}</dd><dt>Shift</dt><dd>{{ emp.shift.name if emp.shift else 'Default' }}</dd>
+<dt>Device employee ID</dt><dd>{{ emp.device_employee_id or 'Not mapped' }}</dd><dt>Manager</dt><dd>{{ emp.manager.full_name if emp.manager else '-' }}</dd>
+<dt>Address</dt><dd>{{ emp.address or '-' }}</dd></dl></div>
+<div class="grid">
+<div class="grid g-4 kpi-grid">
+<a class="card stat green" href="{{ url_for('reports.index', type='employee', employee_id=emp.id) }}"><div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-calendar-check"></i></span><span class="v">{{ stats.present }}</span></div><span class="l">Present (this month)</span></a>
+<a class="card stat red" href="{{ url_for('reports.index', type='employee', employee_id=emp.id) }}"><div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-calendar-xmark"></i></span><span class="v">{{ stats.absent }}</span></div><span class="l">Absent</span></a>
+<a class="card stat orange" href="{{ url_for('reports.index', type='employee', employee_id=emp.id) }}"><div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-hourglass-half"></i></span><span class="v">{{ stats.late }}</span></div><span class="l">Late days</span></a>
+<a class="card stat" href="{{ url_for('reports.index', type='employee', employee_id=emp.id) }}"><div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-clock"></i></span><span class="v">{{ stats.hours }}</span></div><span class="l">Hours worked</span></a></div>
+<div class="card"><div class="card-head"><h2>Leave balance ({{ now.year }})</h2></div><div class="grid g-4">
+{% for b in balances %}<div><span class="muted small">{{ b.type.name }}</span><div><b style="font-size:1.2rem">{{ '%g'|format(b.remaining) if b.remaining is not none else 'No limit' }}</b>{% if b.quota is not none %}<span class="muted small"> of {{ '%g'|format(b.quota) }} left</span>{% endif %}</div>{% if b.month_label %}<div class="small" style="margin-top:4px; font-weight:600; color:{% if b.month_remaining > 0 %}#16a34a{% else %}#dc2626{% endif %};">{{ '%g'|format(b.month_remaining) }} of 1 in {{ b.month_name }}</div>{% endif %}</div>{% endfor %}</div></div>
+</div></div>
+<div class="grid g-2" style="margin-bottom:16px">
+<div class="card"><div class="card-head"><h2>Salary structure</h2></div>
+{% if emp.salaries %}<div class="tbl-wrap"><table><thead><tr><th>Effective</th><th class="num">Basic</th><th class="num">HRA</th><th class="num">Allowances</th><th class="num">Other ded.</th></tr></thead><tbody>
+{% for s in emp.salaries %}<tr><td>{{ s.effective_from.strftime('%d %b %Y') }}</td><td class="num">{{ money(s.basic) }}</td><td class="num">{{ money(s.hra) }}</td><td class="num">{{ money(s.allowances) }}</td><td class="num">{{ money(s.other_deductions) }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No salary structure yet. Edit the employee to add one.</div>{% endif %}
+{% if changes %}<h3 style="margin:16px 0 4px">Recent changes</h3><ul class="list">{% for c in changes %}<li><span class="small">{{ c.created_at.strftime('%d %b %Y %H:%M') }} by {{ c.user.full_name if c.user else 'system' }}</span></li>{% endfor %}</ul>{% endif %}</div>
+<div class="card"><div class="card-head"><h2>Payroll history</h2></div>
+{% if pay_items %}<div class="tbl-wrap"><table><thead><tr><th>Month</th><th class="num">Gross</th><th class="num">Net</th><th>Status</th><th></th></tr></thead><tbody>
+{% for i in pay_items %}<tr><td>{{ i.payroll.period_label }}</td><td class="num">{{ money(i.gross_salary) }}</td><td class="num">{{ money(i.net_salary) }}</td><td>{{ m.badge(i.payroll.status) }}</td><td><a class="btn sm" href="{{ url_for('payroll.payslip', iid=i.id) }}">PDF</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty">No payroll has been run for this employee.</div>{% endif %}</div></div>
+<div class="card"><div class="card-head"><h2>Recent attendance</h2></div>
+<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.date.strftime('%a, %d %b') }}</td><td>{{ r.first_in|t }}</td><td>{{ r.last_out|t }}</td><td>{{ r.worked_minutes|hm }}</td><td>{{ m.badge(r.status) }}{% if r.is_late %} {{ m.badge('late','Late ' ~ r.late_minutes ~ 'm') }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No attendance calculated this month yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Monthly attendance{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Monthly attendance</h1><p>{{ month_name }} {{ y }}</p></div>
+<a class="btn" href="{{ url_for('reports.index', type='monthly', year=y, month=m) }}"><i class="fa-solid fa-file-export"></i>Report &amp; export</a></div>
+<form class="filters" method="get">
+<div class="field"><label>Month</label><select name="month">{% for i in range(1,13) %}<option value="{{ i }}" {{ 'selected' if i == m }}>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][i-1] }}</option>{% endfor %}</select></div>
+<div class="field"><label>Year</label><input type="number" name="year" value="{{ y }}" min="2000" max="2100" style="width:100px"></div>
+<div class="field"><label>Department</label><select name="department_id"><option value="">All</option>{% for x in departments %}<option value="{{ x.id }}" {{ 'selected' if dept == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+<button class="btn primary" type="submit">Apply</button></form>
+<div class="legend"><span><span class="cell P">P</span> Present</span><span><span class="cell H">H</span> Half day</span><span><span class="cell A">A</span> Absent</span><span><span class="cell L">L</span> Leave</span><span><span class="cell M">M</span> Missing punch</span><span><span class="cell W">W</span> Weekly off</span><span><span class="cell O">O</span> Holiday</span><span><span class="cell P late">P</span> Late arrival</span></div>
+<div class="tbl-wrap"><table class="grid-att"><thead><tr><th>Employee</th>{% for i in range(1, ndays+1) %}<th>{{ i }}</th>{% endfor %}<th>P</th><th>H</th><th>A</th><th>L</th><th>Late</th></tr></thead><tbody>
+{% for e, cells, tot in grid %}<tr><td><a href="{{ url_for('employees.view', emp_id=e.id) }}" style="color:inherit"><b>{{ e.full_name }}</b></a> <span class="muted">{{ e.employee_code }}</span></td>
+{% for r in cells %}<td>{% if r %}<span class="cell {{ LETTER[r.status] }} {{ 'late' if r.is_late }}" title="{{ r.date.strftime('%d %b') }}: {{ r.status_label }}{% if r.first_in %}, in {{ r.first_in|t }}{% endif %}{% if r.last_out %}, out {{ r.last_out|t }}{% endif %}">{{ LETTER[r.status] }}</span>{% else %}<span class="cell">-</span>{% endif %}</td>{% endfor %}
+<td><b>{{ tot.P }}</b></td><td>{{ tot.H }}</td><td>{{ tot.A }}</td><td>{{ tot.L }}</td><td>{{ tot.late }}</td></tr>
+{% else %}<tr><td colspan="{{ ndays + 6 }}" class="empty">No employees for this selection.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

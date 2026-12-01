@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% block title %}Employees{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Employees</h1><p>{{ page.total }} record{{ '' if page.total == 1 else 's' }} match your filters.</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('employees.import_') }}"><i class="fa-solid fa-file-import"></i>Import</a>
+<a class="btn" href="{{ url_for('employees.export') }}"><i class="fa-solid fa-file-export"></i>Export</a>
+<a class="btn primary" href="{{ url_for('employees.new') }}"><i class="fa-solid fa-plus"></i>Add employee</a></div></div>
+<form class="filters" method="get">
+<div class="field"><label>Search</label><input name="q" value="{{ q }}" placeholder="Name, ID, email or device ID" style="min-width:240px"></div>
+<div class="field"><label>Department</label><select name="department_id"><option value="">All</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if dept == d.id }}>{{ d.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Status</label><select name="status"><option value="">All</option>{% for v, l in statuses %}<option value="{{ v }}" {{ 'selected' if status == v }}>{{ l }}</option>{% endfor %}</select></div>
+<button class="btn primary" type="submit">Apply</button><a class="btn" href="{{ url_for('employees.index') }}">Clear</a></form>
+<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Designation</th><th>Shift</th><th>Device ID</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in page.items %}<tr><td><a href="{{ url_for('employees.view', emp_id=e.id) }}" style="color:inherit;text-decoration:none">{{ m.person(e) }}</a></td>
+<td>{{ e.department.name if e.department else '-' }}</td><td>{{ e.designation or '-' }}</td><td>{{ e.shift.name if e.shift else 'Default' }}</td>
+<td>{{ e.device_employee_id or '-' }}</td><td>{{ e.joining_date.strftime('%d %b %Y') }}</td><td>{{ m.badge(e.status) }}</td>
+<td class="right nowrap"><a class="btn sm" href="{{ url_for('employees.view', emp_id=e.id) }}">View</a> <a class="btn sm" href="{{ url_for('employees.edit', emp_id=e.id) }}">Edit</a></td></tr>
+{% else %}<tr><td colspan="8" class="empty">No employees found. <a href="{{ url_for('employees.new') }}">Add the first employee</a> or import a spreadsheet.</td></tr>{% endfor %}
+</tbody></table></div>
+{{ m.pager(page, 'employees.index') }}
+{% endblock %}

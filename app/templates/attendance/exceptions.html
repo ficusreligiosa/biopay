@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% block title %}Needs review{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Missing punches</h1><p>Days in the last 60 where only one punch was recorded. Payroll will not deduct for these, and cannot be approved until each is verified.</p></div></div>
+<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Employee</th><th>Recorded punch</th><th>Note</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.date.strftime('%a, %d %b %Y') }}</td><td>{{ m.person(r.employee) }}</td><td>{{ r.first_in|t }}</td><td class="small muted">{{ r.remarks }}</td>
+<td class="right"><button class="btn sm primary" data-correct data-emp="{{ r.employee_id }}" data-name="{{ r.employee.full_name }}" data-label="{{ r.date.strftime('%d %b %Y') }}" data-date="{{ r.date.isoformat() }}" data-status="present" data-in="{{ r.first_in.strftime('%H:%M') if r.first_in else '' }}" data-out="">Verify &amp; correct</button></td></tr>
+{% else %}<tr><td colspan="5" class="empty"><i class="fa-solid fa-circle-check" style="color:var(--green)"></i> Nothing to review. Every day has a complete punch pair.</td></tr>{% endfor %}</tbody></table></div>
+{{ m.correct_dialog() }}
+{% endblock %}

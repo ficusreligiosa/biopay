@@ -1,0 +1,307 @@
+{% extends 'base.html' %}{% block title %}My dashboard{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1><span id="greetWord">{{ greeting or 'Hello' }}</span>, {{ emp.full_name.split(' ')[0] }}</h1></div></div>
+<div class="card punch-card" style="margin-bottom:16px; padding:18px 20px; border-left:4px solid {% if punch_state == 'punched_in' %}#16a34a{% elif punch_state == 'punched_out' %}#2563eb{% else %}#94a3b8{% endif %};">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+    <div class="punch-meta">
+      <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:600;">
+        <i class="fa-solid fa-fingerprint"></i> Web Attendance &amp; Punch Status
+      </div>
+      <div style="font-size:1.15rem; font-weight:700; margin-top:4px; display:flex; align-items:center; gap:8px;">
+        {% if punch_state == 'punched_in' %}
+          <span style="color:#16a34a;"><i class="fa-solid fa-circle" style="font-size:0.6rem; vertical-align:middle;"></i> Clocked In</span>
+          <span class="muted" style="font-size:0.9rem; font-weight:normal;">(In at {{ today_row.first_in|t if today_row and today_row.first_in else today_punches[-1].punch_time.strftime('%I:%M %p') }})</span>
+        {% elif punch_state == 'punched_out' %}
+          <span style="color:#2563eb;"><i class="fa-solid fa-circle-check"></i> Clocked Out</span>
+          <span class="muted" style="font-size:0.9rem; font-weight:normal;">(Worked: {{ today_row.worked_minutes|hm if today_row else '0m' }})</span>
+        {% else %}
+          <span class="muted"><i class="fa-regular fa-clock"></i> Not Clocked In Today</span>
+        {% endif %}
+        {% if today_row and today_row.status %} {{ m.badge(today_row.status) }}{% endif %}
+      </div>
+      <div class="small muted" style="margin-top:4px;">
+        Shift: {{ emp.shift.name if emp.shift else 'Standard' }} ({{ emp.shift.start_time.strftime('%I:%M %p') if emp.shift else '9:00 AM' }} - {{ emp.shift.end_time.strftime('%I:%M %p') if emp.shift else '6:00 PM' }})
+        {% if today_row and today_row.first_in %}&bull; First In: <b>{{ today_row.first_in|t }}</b>{% endif %}
+        {% if today_row and today_row.last_out %}&bull; Last Out: <b>{{ today_row.last_out|t }}</b>{% endif %}
+      </div>
+      {% if geofence %}
+      <div class="small" style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="geoBanner">
+        <i class="fa-solid fa-location-dot" style="color:var(--blue);"></i>
+        <span class="muted">Office geofence: <b>{{ geofence.name }}</b> (within {{ geofence.radius }}m)</span>
+        <span id="geoCheckBadge" class="badge b-unknown">Checking GPS...</span>
+      </div>
+      {% endif %}
+    </div>
+    <div class="punch-action">
+      <form method="post" action="{{ url_for('me.punch') }}" id="punchForm" style="margin:0; display:inline-flex; gap:10px;">
+        {{ m.csrf() }}
+        <input type="hidden" name="punch_reason" id="punchReasonInp">
+        {% if geofence %}
+          <input type="hidden" name="latitude" id="punchLat">
+          <input type="hidden" name="longitude" id="punchLng">
+        {% endif %}
+        {% if punch_state != 'punched_in' %}
+          <input type="hidden" name="action" value="in">
+          <button type="submit" id="punchBtn" class="btn primary" style="padding:10px 22px; font-weight:600; font-size:0.95rem;">
+            <i class="fa-solid fa-right-to-bracket"></i> Punch In
+          </button>
+        {% else %}
+          <input type="hidden" name="action" value="out">
+          <button type="submit" id="punchBtn" class="btn danger" style="padding:10px 22px; font-weight:600; font-size:0.95rem;">
+            <i class="fa-solid fa-right-from-bracket"></i> Punch Out
+          </button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+<div class="grid g-4 kpi-grid" style="margin-bottom:16px">
+  <a class="card stat green" href="{{ url_for('me.attendance', filter='present') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-calendar-check"></i></span><span class="v">{{ stats.present }}</span></div>
+    <span class="l">Days present</span>
+  </a>
+  <a class="card stat" href="{{ url_for('me.attendance') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-clock"></i></span><span class="v">{{ stats.hours }}</span></div>
+    <span class="l">Hours worked</span>
+  </a>
+  <a class="card stat orange" href="{{ url_for('me.attendance', filter='late') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-hourglass-half"></i></span><span class="v">{{ stats.late }}</span></div>
+    <span class="l">Late arrivals</span>
+  </a>
+  <a class="card stat red" href="{{ url_for('me.attendance', filter='absent') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-calendar-xmark"></i></span><span class="v">{{ stats.absent }}</span></div>
+    <span class="l">Absent days</span>
+  </a>
+</div>
+<div class="grid g-2"><div class="card"><div class="card-head"><h2>Leave balance</h2><a class="small" href="{{ url_for('me.leaves') }}">Apply for leave</a></div><ul class="list">
+{% for b in balances %}<li><span>{{ b.type.name }}</span><b style="color:{% if b.month_remaining > 0 %}#16a34a{% else %}#dc2626{% endif %};">{{ '%g'|format(b.month_remaining) }} of 1</b></li>{% endfor %}</ul></div>
+<div class="card"><div class="card-head"><h2>Latest payslips</h2><a class="small" href="{{ url_for('me.payslips') }}">All payslips</a></div><ul class="list">
+{% for i in slips %}<li><span>{{ i.payroll.period_label }}</span><a class="btn sm" href="{{ url_for('me.payslip', iid=i.id) }}">Download PDF</a></li>{% else %}<li class="muted">No approved payslips yet.</li>{% endfor %}</ul></div></div>
+<div class="card" style="margin-top:16px"><div class="card-head"><h2>Recent days</h2><a class="small" href="{{ url_for('me.attendance') }}">Full month</a></div><div class="tbl-wrap att-wrap"><table class="att-tbl"><thead><tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{{ 'no-punches' if not r.first_in and not r.last_out and not r.worked_minutes else '' }}"><td class="c-date">{{ r.date.strftime('%a, %d %b') }}</td><td class="c-in">{{ r.first_in|t }}</td><td class="c-out">{{ r.last_out|t }}</td><td class="c-hrs">{{ r.worked_minutes|hm }}</td><td class="c-status">{{ m.badge(r.status) }}{% if r.is_late %} {{ m.badge('late','Late') }}{% endif %}{% if r.remarks %}<div class="small muted mob-hide" style="margin-top:2px;">{{ r.remarks }}</div>{% endif %}</td><td class="c-notes desktop-hide">{{ r.remarks or '' }}</td></tr>{% else %}<tr><td colspan="5" class="empty">No attendance yet this month.</td></tr>{% endfor %}</tbody></table></div></div>
+
+{% set show_reason_dlg = (punch_state == 'not_punched' and grace_end_iso) or (punch_state == 'punched_in' and shift_end_iso) %}
+{% if geofence %}
+<dialog id="geoAlertDlg">
+  <div style="padding:24px;display:grid;gap:14px;text-align:center;">
+    <div style="width:52px;height:52px;border-radius:50%;background:var(--red-50);color:var(--red);display:grid;place-items:center;margin:0 auto;font-size:1.4rem;">
+      <i class="fa-solid fa-location-crosshairs"></i>
+    </div>
+    <div>
+      <h2 id="geoAlertTitle" style="font-size:1.15rem;">Out of Office Range</h2>
+      <p class="muted small" id="geoAlertMsg" style="margin:6px 0 0;line-height:1.5;"></p>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:4px;">
+      <button type="button" class="btn primary" id="geoAlertOkBtn" style="min-width:120px;justify-content:center;">OK</button>
+    </div>
+  </div>
+</dialog>
+{% endif %}
+{% if show_reason_dlg %}
+<dialog id="punchReasonDlg">
+  <form id="reasonDlgForm" style="padding:22px;display:grid;gap:14px;">
+    <div>
+      <h2 id="reasonDlgTitle">{{ 'Late Punch-In Reason' if punch_state == 'not_punched' else 'Early Punch-Out Reason' }}</h2>
+      <p class="muted small" style="margin:4px 0 0" id="reasonDlgDesc">
+        {% if punch_state == 'not_punched' %}
+          Grace period ended at <b>{{ grace_end_label }}</b>. Please enter a reason for arriving late.
+        {% else %}
+          Your shift ends at <b>{{ shift_end_label }}</b>. Please enter a reason for leaving early.
+        {% endif %}
+      </p>
+    </div>
+    <div class="field">
+      <label for="reasonTxt">Reason *</label>
+      <textarea id="reasonTxt" rows="3" required minlength="5" placeholder="{{ 'e.g. Heavy traffic, transport delay, urgent errand' if punch_state == 'not_punched' else 'e.g. Medical appointment, family emergency, approved half-day' }}"></textarea>
+    </div>
+    <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="btn" id="reasonCancelBtn">Cancel</button>
+      <button type="submit" class="btn {{ 'primary' if punch_state == 'not_punched' else 'danger' }}">{{ 'Confirm Punch In' if punch_state == 'not_punched' else 'Confirm Punch Out' }}</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var gw = document.getElementById('greetWord');
+  if (gw) {
+    var h = new Date().getHours();
+    gw.textContent = (h >= 5 && h < 12) ? 'Good morning' : (h >= 12 && h < 17) ? 'Good afternoon' : 'Good evening';
+  }
+})();
+</script>
+{% if geofence or show_reason_dlg %}
+<script>
+(function(){
+  var geofenceEnabled = {{ 'true' if geofence else 'false' }};
+  var officeName = {{ (geofence.name if geofence else 'Office')|tojson }};
+  var officeLat = {{ geofence.lat if geofence else 0 }};
+  var officeLng = {{ geofence.lng if geofence else 0 }};
+  var maxRadius = {{ geofence.radius if geofence else 0 }};
+  var punchAction = "{{ 'out' if punch_state == 'punched_in' else 'in' }}";
+  var graceEndIso = "{{ grace_end_iso or '' }}";
+  var shiftEndIso = "{{ shift_end_iso or '' }}";
+
+  var form = document.getElementById('punchForm');
+  var btn = document.getElementById('punchBtn');
+  var latInp = document.getElementById('punchLat');
+  var lngInp = document.getElementById('punchLng');
+  var badge = document.getElementById('geoCheckBadge');
+  var geoDlg = document.getElementById('geoAlertDlg');
+  var geoTitle = document.getElementById('geoAlertTitle');
+  var geoMsg = document.getElementById('geoAlertMsg');
+  var geoOkBtn = document.getElementById('geoAlertOkBtn');
+  var reasonInp = document.getElementById('punchReasonInp');
+  var reasonDlg = document.getElementById('punchReasonDlg');
+  var reasonDlgForm = document.getElementById('reasonDlgForm');
+  var reasonTxt = document.getElementById('reasonTxt');
+  var reasonCancelBtn = document.getElementById('reasonCancelBtn');
+  if (!form || !btn) return;
+
+  var origHtml = btn.innerHTML;
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    var R = 6371000, rad = Math.PI / 180;
+    var dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+    var a = Math.sin(dp/2)*Math.sin(dp/2) + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dl/2)*Math.sin(dl/2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function showGeoState(dist) {
+    if (!badge) return;
+    var d = Math.round(dist);
+    if (d <= maxRadius) {
+      badge.className = 'badge b-present';
+      badge.textContent = 'Inside office (' + d + 'm)';
+    } else {
+      badge.className = 'badge b-absent';
+      badge.textContent = 'Outside range (' + d + 'm away)';
+    }
+  }
+
+  function showGeoPopup(title, msg) {
+    if (badge) {
+      badge.className = 'badge b-absent';
+      badge.textContent = title;
+    }
+    if (geoDlg && geoTitle && geoMsg) {
+      geoTitle.textContent = title;
+      geoMsg.textContent = msg;
+      geoDlg.showModal();
+    } else {
+      alert(title + ': ' + msg);
+    }
+  }
+
+  function needsReason() {
+    var nowMs = Date.now();
+    if (punchAction === 'in' && graceEndIso) {
+      return nowMs > new Date(graceEndIso).getTime();
+    }
+    if (punchAction === 'out' && shiftEndIso) {
+      return nowMs < new Date(shiftEndIso).getTime();
+    }
+    return false;
+  }
+
+  function proceedAfterGeo() {
+    if (needsReason() && (!reasonInp || reasonInp.value.trim().length < 5)) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+      if (reasonDlg && reasonTxt) {
+        reasonTxt.value = reasonInp ? reasonInp.value : '';
+        reasonDlg.showModal();
+        reasonTxt.focus();
+      }
+      return;
+    }
+    btn.disabled = true;
+    form.submit();
+  }
+
+  function checkGeoAndProceed() {
+    if (!geofenceEnabled) {
+      proceedAfterGeo();
+      return;
+    }
+    if (!navigator.geolocation) {
+      showGeoPopup('GPS Not Supported', 'Your browser does not support location verification.');
+      return;
+    }
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking location...';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var dist = haversine(officeLat, officeLng, pos.coords.latitude, pos.coords.longitude);
+      showGeoState(dist);
+      if (dist > maxRadius) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        showGeoPopup(
+          'Out of Office Range',
+          'You are ' + Math.round(dist) + 'm away from ' + officeName + '. Web punch is only allowed within ' + maxRadius + 'm of the office.'
+        );
+        return;
+      }
+      latInp.value = pos.coords.latitude;
+      lngInp.value = pos.coords.longitude;
+      proceedAfterGeo();
+    }, function(err){
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+      var msg = err.code === 1 ? 'Location permission denied. Please allow GPS access in your browser to punch in or out.'
+              : err.code === 2 ? 'Location is unavailable. Please turn on device GPS / Location and try again.'
+              : 'Location request timed out. Please try again.';
+      showGeoPopup('Location Required', msg);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+  }
+
+  if (geoOkBtn && geoDlg) {
+    geoOkBtn.addEventListener('click', function(){ geoDlg.close(); });
+  }
+
+  if (geofenceEnabled) {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(pos){
+        showGeoState(haversine(officeLat, officeLng, pos.coords.latitude, pos.coords.longitude));
+      }, function(){
+        if (badge) {
+          badge.className = 'badge b-pending';
+          badge.textContent = 'Allow location access to punch';
+        }
+      }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 });
+    } else if (badge) {
+      badge.className = 'badge b-absent';
+      badge.textContent = 'GPS not supported';
+    }
+  }
+
+  if (reasonCancelBtn && reasonDlg) {
+    reasonCancelBtn.addEventListener('click', function(){ reasonDlg.close(); });
+  }
+  if (reasonDlgForm && reasonDlg) {
+    reasonDlgForm.addEventListener('submit', function(e){
+      e.preventDefault();
+      var txt = (reasonTxt.value || '').trim();
+      if (txt.length < 5) {
+        reasonTxt.reportValidity();
+        return;
+      }
+      if (reasonInp) reasonInp.value = txt;
+      reasonDlg.close();
+      btn.disabled = true;
+      form.submit();
+    });
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    checkGeoAndProceed();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

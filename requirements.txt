@@ -1,0 +1,12 @@
+Flask>=3.0
+Flask-SQLAlchemy>=3.1
+Flask-Migrate>=4.0
+Flask-Login>=0.6
+Flask-WTF>=1.2
+PyMySQL>=1.1
+cryptography>=42
+pandas>=2.2
+openpyxl>=3.1
+reportlab>=4.0
+python-dotenv>=1.0
+gunicorn>=21.2

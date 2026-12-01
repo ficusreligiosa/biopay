@@ -1,0 +1,38 @@
+{% extends 'base.html' %}{% block title %}Payroll {{ p.period_label }}{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Payroll - {{ p.period_label }} {{ m.badge(p.status, 'Approved & locked' if p.locked else 'Draft preview') }}</h1>
+<p>{% if p.locked %}Approved by {{ p.approver.full_name if p.approver else '-' }} on {{ p.approved_at.strftime('%d %b %Y %H:%M') }}. No further changes are possible.{% else %}Not final. Review each employee, adjust where needed, then approve.{% endif %}</p></div>
+<div class="actions">
+  <input type="search" id="filterEmp" placeholder="Filter employee..." onkeyup="filterRows(this.value)" style="padding:6px 12px; border:1px solid var(--line); border-radius:8px; font-size:0.85rem; width:160px;" title="Type to filter employees">
+  <a class="btn" href="{{ url_for('payroll.index') }}">All payrolls</a><a class="btn" href="{{ url_for('payroll.export', pid=p.id) }}"><i class="fa-solid fa-file-excel"></i>Excel</a>
+{% if not p.locked %}<form method="post" action="{{ url_for('payroll.generate') }}" data-once>{{ m.csrf() }}<input type="hidden" name="year" value="{{ p.year }}"><input type="hidden" name="month" value="{{ p.month }}"><button class="btn" data-confirm="Refresh this draft from the latest attendance?"><i class="fa-solid fa-rotate"></i>Refresh</button></form>
+<form method="post" action="{{ url_for('payroll.approve', pid=p.id) }}">{{ m.csrf() }}<button class="btn primary" data-confirm="Approve and lock {{ p.period_label }} payroll? This cannot be undone.">Approve &amp; lock</button></form>{% endif %}</div></div>
+{% if missing %}<div class="warn-box"><b>{{ missing }} missing-punch day(s) are unverified.</b> They are not deducted, but approval is blocked until HR verifies them. <a href="{{ url_for('attendance.exceptions') }}">Review missing punches</a>, then refresh this preview.</div>{% endif %}
+<div class="grid g-4" style="margin-bottom:16px"><div class="card stat"><span class="l">Employees</span><span class="v">{{ p.items|length }}</span></div>
+<div class="card stat"><span class="l">Gross</span><span class="v">{{ money(p.total_gross) }}</span></div>
+<div class="card stat red"><span class="l">Deductions</span><span class="v">{{ money(p.total_deductions) }}</span></div>
+<div class="card stat green"><span class="l">Net payable</span><span class="v">{{ money(p.total_net) }}</span></div></div>
+<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th class="num">Days deducted</th><th class="num">OT h</th><th class="num">Basic+HRA+Allow.</th><th class="num">Overtime</th><th class="num">Incentive + bonus</th><th class="num">Gross</th><th class="num">PF</th><th class="num">Prof. tax</th><th class="num">Other</th><th class="num">Unpaid ded.</th><th class="num">Net</th><th></th></tr></thead><tbody>
+{% for i in p.items %}<tr><td>{{ m.person(i.employee) }}{% if i.warnings %}<div class="small" style="color:var(--orange);max-width:220px"><i class="fa-solid fa-triangle-exclamation"></i> {{ i.warnings }}</div>{% endif %}</td>
+<td class="num">{{ '%g'|format(i.unpaid_days) }}<div class="muted small">{{ '%g'|format(i.absent_days) }}A {{ '%g'|format(i.half_days) }}H {{ '%g'|format(i.unpaid_leave_days) }}UL</div></td><td class="num">{{ '%g'|format(i.overtime_hours) }}</td>
+<td class="num">{{ money(i.basic + i.hra + i.allowances) }}</td><td class="num">{{ money(i.overtime_pay) }}</td><td class="num">{{ money(i.incentives + i.bonuses) }}</td><td class="num"><b>{{ money(i.gross_salary) }}</b></td>
+<td class="num">{{ money(i.pf) }}</td><td class="num">{{ money(i.professional_tax) }}</td><td class="num">{{ money(i.other_deductions) }}</td><td class="num" style="color:var(--red)">{{ money(i.unpaid_leave_deduction) }}</td><td class="num"><b>{{ money(i.net_salary) }}</b></td>
+<td class="right nowrap"><a class="btn sm" href="{{ url_for('payroll.payslip', iid=i.id) }}" title="Payslip PDF"><i class="fa-solid fa-file-pdf"></i></a>
+{% if not p.locked %}<button class="btn sm" onclick="document.getElementById('adj{{ i.id }}').showModal()">Adjust</button>
+<form method="post" action="{{ url_for('payroll.reset_item', iid=i.id) }}" style="display:inline; margin:0;" data-once>{{ m.csrf() }}<button type="submit" class="btn sm" data-confirm="Reset {{ i.employee.full_name }}'s salary to system calculated?" title="Reset to system calculated">Reset</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{% if not p.locked %}{% for i in p.items %}<dialog id="adj{{ i.id }}"><form method="post" action="{{ url_for('payroll.adjust', iid=i.id) }}">{{ m.csrf() }}
+<div><h2>Adjust - {{ i.employee.full_name }}</h2><p class="muted small" style="margin:4px 0 0">Amounts are for this month only and are recorded in the audit trail.</p></div>
+<div class="row"><div class="field"><label>Incentives ({{ cur }})</label><input type="number" step="0.01" min="0" name="incentives" value="{{ i.incentives }}"></div><div class="field"><label>Bonuses ({{ cur }})</label><input type="number" step="0.01" min="0" name="bonuses" value="{{ i.bonuses }}"></div></div>
+<div class="field"><label>Extra deduction ({{ cur }})</label><input type="number" step="0.01" min="0" name="extra_other" value="{{ i.extra_other_deductions }}"><span class="muted small">Added on top of the employee's fixed other deductions. Currently {{ money(i.other_deductions) }} in total.</span></div>
+<div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form></dialog>{% endfor %}{% endif %}
+<script>
+function filterRows(q) {
+  q = (q || '').toLowerCase();
+  document.querySelectorAll('tbody tr').forEach(function(tr) {
+    tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

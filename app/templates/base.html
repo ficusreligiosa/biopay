@@ -1,0 +1,63 @@
+{% import '_macros.html' as m with context %}
+{% if current_user.is_authenticated %}
+  {% set brand_suffix = 'Admin' if current_user.is_super else ('HR' if current_user.role == 'hr_admin' else (current_user.full_name.strip().split()[0] if current_user.full_name and current_user.full_name.strip() else 'Employee')) %}
+{% else %}
+  {% set brand_suffix = 'HR' %}
+{% endif %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}{% endblock %} - BioPay {{ brand_suffix }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fa/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint, icon, label, prefix=None) %}<a href="{{ url_for(endpoint) }}" class="{{ 'active' if ep.startswith(prefix or endpoint) else '' }}"><i class="fa-solid {{ icon }}"></i>{{ label }}</a>{% endmacro %}
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><i class="fa-solid fa-fingerprint"></i>BioPay {{ brand_suffix }}</div>
+  <nav class="nav">
+  {% if current_user.is_hr %}
+    {{ nav('dashboard.index','fa-chart-pie','Dashboard','dashboard') }}
+    <div class="nav-group">Main Flow</div>
+    {{ nav('employees.index','fa-users','Employees & Salary','employees') }}
+    {{ nav('attendance.daily','fa-clock','Attendance & Punches','attendance') }}
+    {{ nav('leaves.index','fa-umbrella-beach','Paid Leaves','leaves') }}
+    {{ nav('payroll.index','fa-wallet','Calculate Salary','payroll') }}
+    <div class="nav-group">Devices</div>
+    {{ nav('devices.index','fa-fingerprint','Biometric Devices','devices') }}
+    {{ nav('settings.location','fa-location-dot','Office Location','settings.location') }}
+  {% else %}
+    {{ nav('me.home','fa-house','My Dashboard & Punch','me.home') }}
+    {{ nav('me.attendance','fa-clock','My Attendance','me.attendance') }}
+    {{ nav('me.leaves','fa-umbrella-beach','My Leaves','me.leaves') }}
+    {{ nav('me.payslips','fa-file-invoice-dollar','My Payslips','me.payslip') }}
+  {% endif %}
+  </nav>
+  <div class="side-foot">
+    <span>{{ company_name }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0">{{ m.csrf() }}<button class="side-logout" type="submit" title="Sign out" aria-label="Sign out"><i class="fa-solid fa-right-from-bracket"></i><span>Sign out</span></button></form>
+  </div>
+</aside>
+<div class="main">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+    <span class="sp"></span>
+    <span class="muted small nowrap">{{ now.strftime('%a, %d %b') }}<span class="date-year"> {{ now.strftime('%Y') }}</span></span>
+    {% set profile_url = url_for('me.profile') if current_user.employee else url_for('auth.profile') %}
+    <a class="user-chip" href="{{ profile_url }}" title="View profile &amp; change password">
+      <span class="avatar">{% if current_user.employee and current_user.employee.photo %}<img src="{{ url_for('static', filename='uploads/' ~ current_user.employee.photo) }}" alt="">{% else %}{{ current_user.full_name[:1] }}{% endif %}</span>
+      <div class="who"><b style="font-size:.88rem">{{ current_user.full_name }}</b><br><span class="muted small">{{ current_user.role_label }}</span></div>
+    </a>
+  </header>
+  <main class="content">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flash-wrap">{% for c, t in msgs %}<div class="flash {{ c }}" role="status">{{ t }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body></html>

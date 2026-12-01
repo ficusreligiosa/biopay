@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% block title %}Leave{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Leave requests</h1><p>Approving a request updates attendance for those days. Unpaid leave reduces salary under your payroll policy.</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('leaves.balances') }}">Balances</a><a class="btn" href="{{ url_for('leaves.holidays') }}">Holidays</a>
+<a class="btn primary" href="{{ url_for('leaves.apply') }}"><i class="fa-solid fa-plus"></i>Record leave</a></div></div>
+<div class="tabs">{% for k, l in [('pending','Pending'),('approved','Approved'),('rejected','Rejected'),('all','All')] %}<a class="{{ 'on' if status == k }}" href="{{ url_for('leaves.index', status=k) }}">{{ l }}{% if k != 'all' %} ({{ counts.get(k, 0) }}){% endif %}</a>{% endfor %}</div>
+<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th class="num">Days</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in reqs %}<tr><td>{{ m.person(r.employee) }}</td><td>{{ r.leave_type.name }}<br><span class="muted small">{{ 'Paid' if r.leave_type.is_paid else 'Unpaid' }}</span></td>
+<td class="nowrap">{{ r.start_date.strftime('%d %b') }} - {{ r.end_date.strftime('%d %b %Y') }}</td><td class="num">{{ '%g'|format(r.days) }}</td><td class="small" style="max-width:260px">{{ r.reason or '-' }}</td><td>{{ m.badge(r.status) }}</td>
+<td class="right nowrap">{% if r.status == 'pending' %}<form method="post" action="{{ url_for('leaves.review', rid=r.id) }}" style="display:inline-flex;gap:6px">{{ m.csrf() }}<input name="note" placeholder="Note (optional)" style="width:150px;padding:5px 8px"><button class="btn sm primary" name="decision" value="approve">Approve</button><button class="btn sm danger" name="decision" value="reject">Reject</button></form>{% elif r.review_note %}<span class="muted small">{{ r.review_note }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No {{ status if status != 'all' else '' }} leave requests.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

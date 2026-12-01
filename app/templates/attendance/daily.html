@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block title %}Daily attendance{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Daily attendance</h1><p>{{ d.strftime('%A, %d %B %Y') }}{% if holiday %} - holiday: {{ holiday.name }}{% endif %}</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('reports.index', type='daily', date=d.isoformat()) }}"><i class="fa-solid fa-file-export"></i>Report</a>
+<button class="btn" onclick="document.getElementById('recalcDlg').showModal()"><i class="fa-solid fa-rotate"></i>Recalculate</button></div></div>
+<form class="filters" method="get">
+<a class="btn" href="{{ url_for('attendance.daily', date=prev.isoformat(), department_id=dept or '', status=status) }}" aria-label="Previous day"><i class="fa-solid fa-chevron-left"></i></a>
+<div class="field"><label>Date</label><input type="date" name="date" value="{{ d.isoformat() }}" max="{{ now.date().isoformat() }}"></div>
+<a class="btn" href="{{ url_for('attendance.daily', date=next.isoformat(), department_id=dept or '', status=status) }}" aria-label="Next day"><i class="fa-solid fa-chevron-right"></i></a>
+<div class="field"><label>Department</label><select name="department_id"><option value="">All</option>{% for x in departments %}<option value="{{ x.id }}" {{ 'selected' if dept == x.id }}>{{ x.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Status</label><select name="status"><option value="">All</option>{% for k in ['present','half_day','absent','leave','missing_punch','pending','weekly_off','holiday','none'] %}<option value="{{ k }}" {{ 'selected' if status == k }}>{{ STATUS_LABELS.get(k, 'Not calculated') }} ({{ counts.get(k, 0) }})</option>{% endfor %}</select></div>
+<button class="btn primary" type="submit">Apply</button></form>
+<div class="tbl-wrap"><table><thead><tr><th>Employee</th><th>Shift</th><th>Check-in</th><th>Check-out</th><th>Hours</th><th>Overtime</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>
+{% for e, r in rows %}<tr><td>{{ m.person(e) }}</td><td class="small">{{ e.shift.name.split(' (')[0] if e.shift else 'Default' }}</td>
+<td>{{ r.first_in|t if r else '-' }}{% if r and r.is_late %} <span class="badge b-late">+{{ r.late_minutes }}m</span>{% endif %}</td>
+<td>{{ r.last_out|t if r else '-' }}{% if r and r.is_early_departure %} <span class="badge b-late">-{{ r.early_minutes }}m</span>{% endif %}</td>
+<td>{{ r.worked_minutes|hm if r else '-' }}</td><td>{{ r.overtime_minutes|hm if r else '-' }}</td>
+<td>{% if r %}{{ m.badge(r.status) }}{% else %}<span class="muted small">Not calculated</span>{% endif %}</td>
+<td class="small muted" style="max-width:240px">{% if r and r.manual_override %}<i class="fa-solid fa-pen-to-square" title="Manually corrected"></i> {% endif %}{{ r.remarks if r and r.remarks else '' }}</td>
+<td class="right nowrap"><button class="btn sm" data-correct data-emp="{{ e.id }}" data-name="{{ e.full_name }}" data-label="{{ d.strftime('%d %b %Y') }}" data-date="{{ d.isoformat() }}" data-status="{{ r.status if r and r.status in ['present','half_day','absent','leave','holiday','weekly_off'] else 'present' }}" data-in="{{ r.first_in.strftime('%H:%M') if r and r.first_in else '' }}" data-out="{{ r.last_out.strftime('%H:%M') if r and r.last_out else '' }}">Correct</button>
+{% if r and r.manual_override %}<form method="post" action="{{ url_for('attendance.revert') }}" style="display:inline">{{ m.csrf() }}<input type="hidden" name="employee_id" value="{{ e.id }}"><input type="hidden" name="date" value="{{ d.isoformat() }}"><button class="btn sm ghost" data-confirm="Remove the correction and recalculate from raw punches?">Undo</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="9" class="empty">No employees match these filters.</td></tr>{% endfor %}</tbody></table></div>
+{{ m.correct_dialog() }}
+<dialog id="recalcDlg"><form method="post" action="{{ url_for('attendance.recalculate') }}">{{ m.csrf() }}
+<div><h2>Recalculate attendance</h2><p class="muted small" style="margin:4px 0 0">Rebuilds daily results from raw punches. Raw punches are never changed; manual corrections are kept.</p></div>
+<div class="row"><div class="field"><label>From</label><input type="date" name="start" value="{{ d.replace(day=1).isoformat() }}" required></div><div class="field"><label>To</label><input type="date" name="end" value="{{ d.isoformat() }}" required max="{{ now.date().isoformat() }}"></div></div>
+<div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Recalculate</button></div></form></dialog>
+{% endblock %}

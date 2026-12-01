@@ -1,0 +1,121 @@
+{% import '_macros.html' as m with context %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in - BioPay HR</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/fa/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}"></head>
+<body>
+{% set msgs = get_flashed_messages(with_categories=true) %}
+{% set play_splash = (not msgs) %}
+{% if play_splash %}
+<div class="fp-splash" id="fpSplash" aria-hidden="true" title="Click to skip">
+  <div class="fp-stage">
+    <div class="fp-core">
+      <div class="fp-aura"></div>
+      <div class="fp-lottie" id="fpLottie"></div>
+    </div>
+    <div class="fp-brand">BioPay HR</div>
+  </div>
+</div>
+{% endif %}
+<div class="login-wrap{{ ' has-splash' if play_splash else '' }}" id="loginWrap">
+<section class="login-art"><div class="brand" style="padding:0"><i class="fa-solid fa-fingerprint"></i>BioPay HR</div>
+<div><h1>Attendance in, accurate payroll out.</h1><p style="margin-top:14px">Punches from your biometric device become verified attendance, and verified attendance becomes salary you can approve with confidence.</p></div>
+<span class="small" style="color:#7283a8">{{ company_name }}</span></section>
+<section class="login-form"><form method="post" data-once>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><h1>Sign in</h1><p class="muted" style="margin:4px 0 0">Use the account your HR team gave you.</p></div>
+{% for c, t in msgs %}<div class="flash {{ c }}" role="alert">{{ t }}</div>{% endfor %}
+<div class="field"><label for="u">Username</label><input id="u" name="username" autocomplete="username" required autofocus></div>
+<div class="field"><label for="p">Password</label>{{ m.password_input('password', id='p', autocomplete='current-password') }}</div>
+<button class="btn primary" type="submit" style="justify-content:center;padding:11px">Sign in</button>
+</form></section></div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if play_splash %}
+<script src="{{ url_for('static', filename='vendor/lottie/lottie.min.js') }}"></script>
+<script>
+(function(){
+  var splash = document.getElementById('fpSplash');
+  var wrap = document.getElementById('loginWrap');
+  var lottieEl = document.getElementById('fpLottie');
+  var input = document.getElementById('u');
+  if (!splash) return;
+
+  var done = false;
+  var expanded = false;
+  var anim = null;
+  var safetyTimer = null;
+
+  function onKey(e){
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      finishSplash(true);
+    }
+  }
+
+  function finishSplash(skip){
+    if (done) return;
+    done = true;
+    clearTimeout(safetyTimer);
+    document.removeEventListener('keydown', onKey);
+    if (anim) { try { anim.pause(); } catch(_) {} }
+    if (!splash.parentNode) return;
+    if (skip) {
+      splash.classList.add('is-skip');
+      if (wrap) wrap.classList.add('instant');
+    } else {
+      splash.classList.add('is-done');
+      if (wrap) wrap.classList.add('is-visible');
+    }
+    setTimeout(function(){
+      if (anim) { try { anim.destroy(); } catch(_) {} }
+      if (splash.parentNode) splash.parentNode.removeChild(splash);
+      if (input) input.focus();
+    }, skip ? 220 : 580);
+  }
+
+  function triggerExpand(){
+    if (expanded || done) return;
+    expanded = true;
+    splash.classList.add('is-expand');
+    setTimeout(function(){
+      if (wrap) wrap.classList.add('is-visible');
+    }, 260);
+    setTimeout(function(){
+      finishSplash(false);
+    }, 620);
+  }
+
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    finishSplash(true);
+    return;
+  }
+
+  if (window.lottie && lottieEl) {
+    anim = window.lottie.loadAnimation({
+      container: lottieEl,
+      renderer: 'svg',
+      loop: false,
+      autoplay: true,
+      path: "{{ url_for('static', filename='animations/fingerprint.json') }}"
+    });
+    anim.setSpeed(1.55);
+    anim.addEventListener('enterFrame', function(e){
+      if (e.currentTime >= 45 && !splash.classList.contains('is-glow')) {
+        splash.classList.add('is-glow');
+      }
+      if (e.currentTime >= 96 && !expanded) {
+        triggerExpand();
+      }
+    });
+    anim.addEventListener('complete', triggerExpand);
+    anim.addEventListener('data_failed', function(){ finishSplash(true); });
+    safetyTimer = setTimeout(triggerExpand, 3500);
+  } else {
+    finishSplash(true);
+  }
+
+  splash.addEventListener('click', function(){ finishSplash(true); });
+  document.addEventListener('keydown', onKey);
+})();
+</script>
+{% endif %}
+</body></html>

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}{% block title %}My profile{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div class="person" style="gap:16px">
+    {{ m.avatar(emp, 'lg') }}
+    <div>
+      <h1>{{ emp.full_name }}</h1>
+      <p>{{ emp.designation or 'Employee' }}{% if emp.department %} &bull; {{ emp.department.name }}{% endif %} {{ m.badge(emp.status) }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid g-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>Employee details</h2>
+      <span class="muted small"><i class="fa-solid fa-lock"></i> View only</span>
+    </div>
+    <dl class="kv">
+      <dt>Employee ID</dt><dd>{{ emp.employee_code }}</dd>
+      <dt>Username</dt><dd>{{ current_user.username }}</dd>
+      <dt>Email</dt><dd>{{ emp.email }}</dd>
+      <dt>Phone</dt><dd>{{ emp.phone or '-' }}</dd>
+      <dt>Date of birth</dt><dd>{{ emp.date_of_birth.strftime('%d %b %Y') if emp.date_of_birth else '-' }}</dd>
+      <dt>Joining date</dt><dd>{{ emp.joining_date.strftime('%d %b %Y') }}</dd>
+      <dt>Department</dt><dd>{{ emp.department.name if emp.department else '-' }}</dd>
+      <dt>Designation</dt><dd>{{ emp.designation or '-' }}</dd>
+      <dt>Shift</dt><dd>{{ emp.shift.name if emp.shift else 'Default' }}</dd>
+      <dt>Device ID</dt><dd>{{ emp.device_employee_id or 'Not mapped' }}</dd>
+      <dt>Manager</dt><dd>{{ emp.manager.full_name if emp.manager else '-' }}</dd>
+      <dt>Address</dt><dd>{{ emp.address or '-' }}</dd>
+    </dl>
+    {% set s = emp.current_salary %}
+    {% if s %}
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0;">
+    <h3 style="margin-bottom:10px;">Monthly salary structure</h3>
+    <dl class="kv">
+      <dt>Effective from</dt><dd>{{ s.effective_from.strftime('%d %b %Y') }}</dd>
+      <dt>Basic</dt><dd>{{ money(s.basic) }}</dd>
+      <dt>HRA</dt><dd>{{ money(s.hra) }}</dd>
+      <dt>Allowances</dt><dd>{{ money(s.allowances) }}</dd>
+      <dt>Gross monthly</dt><dd><b>{{ money(s.monthly_total) }}</b></dd>
+    </dl>
+    {% endif %}
+  </div>
+
+  <div class="card" style="align-self:start;">
+    <div class="card-head"><h2><i class="fa-solid fa-key" style="color:var(--blue);margin-right:6px;"></i>Change password</h2></div>
+    <form method="post" action="{{ url_for('auth.change_password') }}" class="grid" data-once>
+      {{ m.csrf() }}
+      <input type="hidden" name="next" value="{{ url_for('me.profile') }}">
+      {{ m.change_password_fields() }}
+    </form>
+  </div>
+</div>
+{% endblock %}

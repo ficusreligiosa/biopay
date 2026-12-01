@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Audit trail{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Audit trail</h1><p>Who changed what and when. Entries cannot be edited from the application.</p></div></div>
+<form class="filters" method="get"><div class="field"><label>Action</label><select name="action"><option value="">All</option>{% for a in actions %}<option {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select></div><button class="btn primary">Filter</button></form>
+<div class="tbl-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Item</th><th>Details</th></tr></thead><tbody>
+{% for a in page.items %}<tr><td class="nowrap">{{ a.created_at.strftime('%d %b %Y %H:%M:%S') }}</td><td>{{ a.user.full_name if a.user else 'System' }}</td><td>{{ m.badge('unknown', a.action) }}</td><td class="small">{{ a.entity_type }} {{ a.entity_id or '' }}</td><td class="small muted" style="max-width:420px;word-break:break-word">{{ (a.details or '')[:300] }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">No audit entries.</td></tr>{% endfor %}</tbody></table></div>{{ m.pager(page, 'settings.audit_log') }}
+{% endblock %}

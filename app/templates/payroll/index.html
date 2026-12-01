@@ -1,0 +1,128 @@
+{% extends 'base.html' %}{% block title %}Payroll{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Payroll &amp; Salary Calculation</h1><p>Generate preview for all staff, or select an individual employee to inspect their salary.</p></div></div>
+<div class="grid g-12">
+<div>
+  <!-- Card 1: Select Employee / Month -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-head"><h2>Calculate &amp; check salary</h2></div>
+    <form method="get" action="{{ url_for('payroll.index') }}" class="grid" style="gap:12px;">
+      <div class="field">
+        <label><i class="fa-solid fa-user"></i> Select employee (Optional)</label>
+        <select name="employee_id" onchange="this.form.submit()">
+          <option value="">-- All employees (Company view) --</option>
+          {% for e in employees %}
+          <option value="{{ e.id }}" {{ 'selected' if selected_emp and selected_emp.id == e.id }}>{{ e.full_name }} ({{ e.employee_code }})</option>
+          {% endfor %}
+        </select>
+        <span class="muted small">Select an employee to see their individual salary breakdown.</span>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Month</label>
+          <select name="month" onchange="this.form.submit()">
+            {% for i in range(1,13) %}
+            <option value="{{ i }}" {{ 'selected' if i == selected_month }}>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][i-1] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label>Year</label>
+          <select name="year" onchange="this.form.submit()">
+            {% for y in years %}
+            <option value="{{ y }}" {{ 'selected' if y == selected_year }}>{{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </form>
+
+    <hr style="border:0; border-top:1px solid var(--line); margin:16px 0;">
+
+    <!-- Generate Monthly Company Payroll Form -->
+    <form method="post" action="{{ url_for('payroll.generate') }}" class="grid" data-once>
+      {{ m.csrf() }}
+      <input type="hidden" name="month" value="{{ selected_month }}">
+      <input type="hidden" name="year" value="{{ selected_year }}">
+      <button class="btn primary" type="submit"><i class="fa-solid fa-play"></i> Generate preview (All staff)</button>
+      <p class="muted small" style="margin:0">Re-running a draft refreshes it from current attendance and keeps manual adjustments.</p>
+    </form>
+  </div>
+
+  {% if selected_emp and selected_salary %}
+  <!-- Card 2: Individual Employee Salary Details -->
+  <div class="card" style="border-left:4px solid var(--blue); padding:18px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+      <div>
+        <div style="font-size:0.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:0.05em;">Individual Salary Preview</div>
+        <h3 style="margin:4px 0 2px; font-size:1.15rem;">{{ selected_emp.full_name }}</h3>
+        <span class="muted small">{{ selected_emp.employee_code }} &bull; {{ selected_emp.designation or 'Staff' }} &bull; Joined {{ selected_emp.joining_date.strftime('%d %b %Y') }}</span>
+      </div>
+      <div style="text-align:right;">
+        <span class="muted small">{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][selected_month-1] }} {{ selected_year }}</span>
+        <div style="font-size:1.4rem; font-weight:700; color:#16a34a; margin-top:2px;">{{ money(selected_salary.net_salary) }}</div>
+        <span class="muted small">Net payable</span>
+      </div>
+    </div>
+
+    <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; margin-bottom:14px;">
+      <div class="grid g-2" style="gap:8px; font-size:0.88rem;">
+        <div><b>Gross salary:</b> {{ money(selected_salary.gross_salary) }}</div>
+        <div><b>Total deductions:</b> {{ money(selected_salary.total_deductions) }}</div>
+        <div><b>Basic + HRA + Allow.:</b> {{ money(selected_salary.basic + selected_salary.hra + selected_salary.allowances) }}</div>
+        <div><b>Prof. Tax + Other:</b> {{ money(selected_salary.professional_tax + selected_salary.other_deductions) }}</div>
+      </div>
+      <hr style="border:0; border-top:1px dashed #cbd5e1; margin:8px 0;">
+      <div class="small muted" style="line-height:1.4;">
+        <b>Attendance:</b> {{ '%g'|format(selected_salary.present_days) }} Present &bull; {{ '%g'|format(selected_salary.half_days) }} Half Day &bull; {{ '%g'|format(selected_salary.absent_days) }} Absent &bull; {{ '%g'|format(selected_salary.unpaid_days) }} Unpaid Days (Deduction: {{ money(selected_salary.unpaid_leave_deduction) }})
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      {% if existing_item %}
+        <a class="btn sm" href="{{ url_for('payroll.payslip', iid=existing_item.id) }}"><i class="fa-solid fa-file-pdf"></i> Download PDF Payslip</a>
+        <a class="btn sm primary" href="{{ url_for('payroll.detail', pid=existing_item.payroll_id) }}">Open Month Sheet</a>
+      {% else %}
+        <span class="small muted"><i class="fa-solid fa-circle-info"></i> Calculated live from attendance. Click "Generate preview" to save as draft.</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Right Column: Payroll Runs Table -->
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Period</th>
+        <th class="num">Employees</th>
+        <th class="num">Gross</th>
+        <th class="num">Deductions</th>
+        <th class="num">Net</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in runs %}
+      <tr>
+        <td><b>{{ p.period_label }}</b></td>
+        <td class="num">{{ p.items|length }}</td>
+        <td class="num">{{ money(p.total_gross) }}</td>
+        <td class="num">{{ money(p.total_deductions) }}</td>
+        <td class="num"><b>{{ money(p.total_net) }}</b></td>
+        <td>{{ m.badge(p.status, 'Approved & locked' if p.locked else 'Draft preview') }}</td>
+        <td class="right"><a class="btn sm" href="{{ url_for('payroll.detail', pid=p.id) }}">Open</a></td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="empty">No payroll has been generated yet. Pick a month and generate your first preview.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Device settings{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Device settings' if dev.id else 'Add device' }}</h1></div></div>
+<div class="card" style="max-width:820px"><form method="post" class="form-grid" data-once>{{ m.csrf() }}
+<div class="field span2"><label>Device name *</label><input name="name" required value="{{ request.form.get('name', dev.name or '') }}"></div>
+<div class="field"><label>Connection type</label><select name="connection_type">{% for k, a in adapters.items() %}<option value="{{ k }}" {{ 'selected' if (request.form.get('connection_type') or dev.connection_type) == k }}>{{ a.label }}</option>{% endfor %}</select></div>
+<div class="field"><label>Manufacturer</label><input name="manufacturer" value="{{ request.form.get('manufacturer', dev.manufacturer or '') }}"></div>
+<div class="field"><label>Model number</label><input name="model_number" value="{{ request.form.get('model_number', dev.model_number or '') }}"></div>
+<div class="field"><label>Sync interval (minutes)</label><input type="number" name="sync_interval_minutes" min="1" max="1440" value="{{ request.form.get('sync_interval_minutes', dev.sync_interval_minutes or 15) }}"></div>
+<div class="field"><label>IP address</label><input name="ip_address" value="{{ request.form.get('ip_address', dev.ip_address or '') }}" placeholder="192.168.1.50"></div>
+<div class="field"><label>Port</label><input type="number" name="port" min="1" max="65535" value="{{ request.form.get('port', dev.port or '') }}"></div>
+<label class="check"><input type="checkbox" name="is_active" {{ 'checked' if (request.method == 'GET' and (dev.is_active if dev.id else True)) or request.form.get('is_active') }}> Enabled</label>
+<p class="muted small span3" style="margin:0">Automatic sync runs only for adapters that can pull from a device and only when the scheduler is enabled in <code>.env</code>. The ZKTeco adapter is a documented placeholder until the real hardware is identified.</p>
+<div class="span3 actions"><button class="btn primary">Save</button><a class="btn" href="{{ url_for('devices.index') }}">Cancel</a></div></form></div>
+{% endblock %}

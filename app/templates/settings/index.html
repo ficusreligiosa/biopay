@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Settings{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p>Company details, payroll policy and attendance rules.</p></div>
+{% if current_user.is_super %}<form method="post" action="{{ url_for('settings.backup') }}">{{ m.csrf() }}<button class="btn"><i class="fa-solid fa-database"></i>Back up database now</button></form>{% endif %}</div>
+<div class="warn-box"><b>Validate before production.</b> Provident fund and professional tax values below are illustrative starting points, not legal advice. Confirm every rate and threshold with your accountant or current statutory rules before approving real payroll.</div>
+<form method="post" data-once>{{ m.csrf() }}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Company</h2></div><div class="form-grid">
+<div class="field span2"><label>Company name</label><input name="company_name" value="{{ s.company_name }}"></div><div class="field"><label>Currency symbol</label><input name="currency_symbol" value="{{ s.currency_symbol }}" maxlength="4"></div>
+<div class="field"><label>Currency code (used in PDFs)</label><input name="currency_code" value="{{ s.currency_code }}" maxlength="5"></div>
+<div class="field span2"><label>Address (printed on payslips)</label><input name="company_address" value="{{ s.company_address }}"></div></div></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Payroll policy</h2></div><div class="form-grid">
+<div class="field"><label>Per-day salary divisor</label><select name="payroll_day_basis"><option value="calendar" {{ 'selected' if s.payroll_day_basis == 'calendar' }}>Calendar days in the month</option><option value="fixed" {{ 'selected' if s.payroll_day_basis == 'fixed' }}>Fixed working days</option></select></div>
+<div class="field"><label>Fixed working days</label><input type="number" min="1" max="31" name="payroll_fixed_days" value="{{ s.payroll_fixed_days }}"><span class="muted small">Used only for the fixed option.</span></div>
+<div class="field"><label>Deduction is calculated on</label><select name="deduction_basis"><option value="fixed_pay" {{ 'selected' if s.deduction_basis == 'fixed_pay' }}>Basic + HRA + allowances</option><option value="basic" {{ 'selected' if s.deduction_basis == 'basic' }}>Basic salary only</option></select></div>
+<label class="check"><input type="checkbox" name="overtime_enabled" {{ 'checked' if s.overtime_enabled in ('1','true') }}> Pay overtime</label>
+<div class="field"><label>Overtime multiplier</label><input type="number" step="0.01" min="0" name="overtime_multiplier" value="{{ s.overtime_multiplier }}"></div><div></div>
+<div class="field"><label>PF rate (% of basic)</label><input type="number" step="0.01" min="0" name="pf_rate_percent" value="{{ s.pf_rate_percent }}"></div>
+<div class="field"><label>PF wage ceiling (0 = none)</label><input type="number" step="0.01" min="0" name="pf_wage_ceiling" value="{{ s.pf_wage_ceiling }}"></div><div></div>
+<div class="field"><label>Professional tax (monthly amount)</label><input type="number" step="0.01" min="0" name="professional_tax_amount" value="{{ s.professional_tax_amount }}"></div>
+<div class="field"><label>Applies when gross is at least</label><input type="number" step="0.01" min="0" name="professional_tax_min_gross" value="{{ s.professional_tax_min_gross }}"></div></div></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Attendance rules</h2><span class="muted small">Shift timings, grace period and weekly offs are set per shift under Shifts &amp; departments.</span></div><div class="form-grid">
+<div class="field"><label>Ignore repeat punches within (minutes)</label><input type="number" min="0" name="duplicate_punch_window_minutes" value="{{ s.duplicate_punch_window_minutes }}"></div>
+<div class="field"><label>Shortest valid in/out gap (minutes)</label><input type="number" min="0" name="min_session_minutes" value="{{ s.min_session_minutes }}"></div></div></div>
+<button class="btn primary" type="submit">Save settings</button></form>
+{% endblock %}

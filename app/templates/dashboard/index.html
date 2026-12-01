@@ -1,0 +1,120 @@
+{% extends 'base.html' %}{% block title %}Dashboard{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Simple 4-Step Attendance &amp; Payroll Management &bull; <b>{{ today.strftime('%A, %d %B %Y') }}</b></p>
+  </div>
+</div>
+
+<!-- 1. Today's Pulse Stat Cards -->
+<div class="grid g-4 kpi-grid" style="margin-bottom:24px">
+  <a class="card stat" href="{{ url_for('employees.index') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-users"></i></span><span class="v">{{ total_employees }}</span></div>
+    <span class="l">Total Employees</span><span class="n">Active staff</span>
+  </a>
+  <a class="card stat green" href="{{ url_for('attendance.daily', status='present') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-user-check"></i></span><span class="v">{{ present_count }}</span></div>
+    <span class="l">Present Today</span><span class="n">Clocked in</span>
+  </a>
+  <a class="card stat" href="{{ url_for('attendance.daily', status='leave') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-umbrella-beach"></i></span><span class="v">{{ on_leave_count }}</span></div>
+    <span class="l">On Paid Leave</span><span class="n">Approved leave</span>
+  </a>
+  <a class="card stat red" href="{{ url_for('attendance.daily', status='absent') }}">
+    <div class="stat-top"><span class="stat-ico"><i class="fa-solid fa-user-xmark"></i></span><span class="v">{{ absent_count }}</span></div>
+    <span class="l">Absent Today</span><span class="n">No punch recorded</span>
+  </a>
+</div>
+
+<!-- 2. The 4-Step Workflow Cards -->
+<h2 style="font-size:1.15rem; margin-bottom:12px; color:var(--text);"><i class="fa-solid fa-list-check" style="margin-right:6px; color:var(--blue);"></i>Core Workflow</h2>
+<div class="grid g-4" style="margin-bottom:24px">
+  <!-- Step 1 -->
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid var(--blue);">
+    <div>
+      <div style="font-size:0.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 1</div>
+      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-users" style="margin-right:6px;"></i>Employees &amp; Salary</h3>
+      <p class="small muted" style="margin:0 0 16px;">Employee details, joining date, and salary structure (Basic + HRA + Allowances).</p>
+    </div>
+    <a href="{{ url_for('employees.index') }}" class="btn sm primary"><i class="fa-solid fa-arrow-right"></i> Open Employees</a>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #16a34a;">
+    <div>
+      <div style="font-size:0.8rem; font-weight:700; color:#16a34a; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 2</div>
+      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-clock" style="margin-right:6px;"></i>Attendance &amp; Punches</h3>
+      <p class="small muted" style="margin:0 0 16px;">Daily punch-in and punch-out records from Web portal and Biometric devices.</p>
+    </div>
+    <a href="{{ url_for('attendance.daily') }}" class="btn sm primary" style="background:#16a34a; border-color:#16a34a;"><i class="fa-solid fa-arrow-right"></i> View Attendance</a>
+  </div>
+
+  <!-- Step 3 -->
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #d97706;">
+    <div>
+      <div style="font-size:0.8rem; font-weight:700; color:#d97706; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 3</div>
+      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-umbrella-beach" style="margin-right:6px;"></i>Paid Leaves</h3>
+      <p class="small muted" style="margin:0 0 16px;">Track paid leave balances. Approved paid leaves do not deduct from employee salary.</p>
+    </div>
+    <a href="{{ url_for('leaves.index') }}" class="btn sm primary" style="background:#d97706; border-color:#d97706;"><i class="fa-solid fa-arrow-right"></i> Manage Leaves {% if pending_leaves %}({{ pending_leaves }}){% endif %}</a>
+  </div>
+
+  <!-- Step 4 -->
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #9333ea;">
+    <div>
+      <div style="font-size:0.8rem; font-weight:700; color:#9333ea; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 4</div>
+      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-wallet" style="margin-right:6px;"></i>Calculate Salary</h3>
+      <p class="small muted" style="margin:0 0 16px;">Calculate monthly payroll based on worked time, half-days, and unpaid days.</p>
+    </div>
+    <a href="{{ url_for('payroll.index') }}" class="btn sm primary" style="background:#9333ea; border-color:#9333ea;"><i class="fa-solid fa-arrow-right"></i> Calculate Salary</a>
+  </div>
+</div>
+
+<!-- 3. Today's Punches Table -->
+<div class="card">
+  <div class="card-head">
+    <h2><i class="fa-solid fa-fingerprint" style="margin-right:6px; color:var(--blue);"></i>Today's Punches &amp; Time Worked</h2>
+    <a class="small" href="{{ url_for('attendance.daily') }}">View all attendance</a>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Shift</th>
+          <th>Punch In</th>
+          <th>Punch Out</th>
+          <th>Worked Time</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in today_activity %}
+        <tr>
+          <td>
+            <b>{{ r.employee.full_name }}</b>
+            <div class="small muted">{{ r.employee.employee_code }} &bull; {{ r.employee.department.name if r.employee.department else 'General' }}</div>
+          </td>
+          <td>{{ r.shift.name if r.shift else 'Standard' }}</td>
+          <td><b>{{ r.first_in|t }}</b></td>
+          <td><b>{{ r.last_out|t if r.last_out else '-' }}</b></td>
+          <td>{{ r.worked_minutes|hm }}</td>
+          <td>
+            {{ m.badge(r.status) }}
+            {% if r.is_late %}{{ m.badge('late','Late') }}{% endif %}
+            {% if r.is_early_departure %}{{ m.badge('late','Early out') }}{% endif %}
+            {% if r.remarks %}<div class="small muted" style="margin-top:2px;">{{ r.remarks }}</div>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty">No punches recorded yet today. Employees can punch in from the self-service portal or biometric device.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

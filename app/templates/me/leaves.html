@@ -1,0 +1,80 @@
+{% extends 'base.html' %}{% block title %}My leave{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>My leave</h1></div></div>
+
+<div class="grid g-4 kpi-grid" style="margin-bottom:14px">
+{% for b in balances %}
+  <div class="card stat {{ 'orange' if b.type.code == 'HD' else '' }}">
+    <div class="stat-top">
+      <span class="stat-ico"><i class="fa-solid {{ 'fa-clock-rotate-left' if b.type.code == 'HD' else 'fa-umbrella-beach' }}"></i></span>
+      <span class="v" style="color:{% if b.month_remaining > 0 %}#16a34a{% else %}#dc2626{% endif %};">{{ '%g'|format(b.month_remaining) }}<span class="muted" style="font-size:.82rem;font-weight:500;"> of 1</span></span>
+    </div>
+    <span class="l">{{ b.type.name }}</span>
+  </div>
+{% endfor %}
+</div>
+
+<div class="grid g-12">
+  <div class="card" style="padding:16px;">
+    <div class="card-head" style="margin-bottom:10px;"><h2>Apply for leave</h2></div>
+    <form method="post" class="grid" style="gap:10px;" data-once>{{ m.csrf() }}
+      <div class="field">
+        <label>Leave type</label>
+        <select name="leave_type_id" id="lvType" required>
+          {% for t in types %}
+            <option value="{{ t.id }}" data-code="{{ t.code }}">{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid g-2 leave-dates" style="grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="field"><label>From</label><input type="date" name="start_date" id="lvFrom" required></div>
+        <div class="field"><label>To</label><input type="date" name="end_date" id="lvTo" required></div>
+      </div>
+      <div class="field"><label>Reason</label><input name="reason" maxlength="500" placeholder="Optional reason"></div>
+      <button class="btn primary" style="justify-content:center;padding:10px;">Submit request</button>
+    </form>
+  </div>
+
+  <div class="tbl-wrap lv-wrap">
+    <table class="lv-tbl">
+      <thead><tr><th>Type</th><th>Dates</th><th class="num">Days</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for r in hist %}
+        <tr>
+          <td class="l-type">{{ r.leave_type.name }}</td>
+          <td class="l-dates nowrap">{{ r.start_date.strftime('%d %b %Y') if r.start_date == r.end_date else (r.start_date.strftime('%d %b') ~ ' - ' ~ r.end_date.strftime('%d %b %Y')) }}</td>
+          <td class="num l-days">{{ '%g'|format(r.days) }}</td>
+          <td class="l-status">{{ m.badge(r.status) }}{% if r.review_note %}<div class="small muted mob-hide">{{ r.review_note }}</div>{% endif %}</td>
+          <td class="l-note desktop-hide">{{ r.review_note or '' }}</td>
+          <td class="right l-act">{% if r.status == 'pending' %}<form method="post" action="{{ url_for('me.cancel_leave', rid=r.id) }}">{{ m.csrf() }}<button class="btn sm" data-confirm="Cancel this request?">Cancel</button></form>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">You have not requested any leave.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var lt = document.getElementById('lvType');
+  var f = document.getElementById('lvFrom');
+  var t = document.getElementById('lvTo');
+  if (!lt || !f || !t) return;
+  function syncHalfDay() {
+    var opt = lt.options[lt.selectedIndex];
+    if (opt && opt.dataset.code === 'HD' && f.value) {
+      t.value = f.value;
+    } else if (f.value && (!t.value || t.value < f.value)) {
+      t.value = f.value;
+    }
+  }
+  lt.addEventListener('change', syncHalfDay);
+  f.addEventListener('change', syncHalfDay);
+})();
+</script>
+{% endblock %}

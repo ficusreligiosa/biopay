@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}My attendance{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>My attendance</h1><p>{{ month_name }} {{ y }} - {{ hours }} hours worked, {{ overtime }} hours overtime.</p></div>
+<form class="filters att-filters" style="margin:0"><div class="field"><label>Month</label><select name="month">{% for i in range(1,13) %}<option value="{{ i }}" {{ 'selected' if i == month }}>{{ ['January','February','March','April','May','June','July','August','September','October','November','December'][i-1] }}</option>{% endfor %}</select></div>
+<div class="field"><label>Year</label><input type="number" name="year" value="{{ y }}" style="width:92px"></div>
+<div class="field"><label>Filter</label><select name="filter"><option value="">All days</option><option value="present" {{ 'selected' if flt == 'present' }}>Present</option><option value="late" {{ 'selected' if flt == 'late' }}>Late arrivals</option><option value="absent" {{ 'selected' if flt == 'absent' }}>Absent days</option></select></div>
+<button class="btn primary att-search-btn" type="submit" title="Search / View" aria-label="View attendance"><i class="fa-solid fa-magnifying-glass"></i><span class="att-view-label"> View</span></button>{% if flt %}<a class="btn sm att-clear-btn" href="{{ url_for('me.attendance', month=month, year=y) }}">Clear filter</a>{% endif %}</form></div>
+<div class="tbl-wrap att-wrap"><table class="att-tbl"><thead><tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Overtime</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{{ 'no-punches' if not r.first_in and not r.last_out and not r.worked_minutes else '' }}"><td class="c-date">{{ r.date.strftime('%a, %d %b') }}</td><td class="c-in">{{ r.first_in|t }}</td><td class="c-out">{{ r.last_out|t }}</td><td class="c-hrs">{{ r.worked_minutes|hm }}</td><td class="c-ot {{ 'has-ot' if r.overtime_minutes else '' }}">{{ r.overtime_minutes|hm }}</td><td class="c-status">{{ m.badge(r.status) }}{% if r.is_late %} <span class="badge b-late">+{{ r.late_minutes }}m</span>{% endif %}</td><td class="small muted c-notes">{{ r.remarks or '' }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No attendance recorded for this month.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

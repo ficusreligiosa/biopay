@@ -1,0 +1,32 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro password_input(name, id='', autocomplete='current-password', required=True, minlength=None) %}
+<div class="pw-wrap"><input{% if id %} id="{{ id }}"{% endif %} type="password" name="{{ name }}" autocomplete="{{ autocomplete }}"{% if required %} required{% endif %}{% if minlength %} minlength="{{ minlength }}"{% endif %}><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password" aria-pressed="false" title="Show password"><i class="fa-solid fa-eye"></i></button></div>
+{% endmacro %}
+{% macro change_password_fields() %}
+<div class="field"><label>Current password</label>{{ password_input('current', autocomplete='current-password') }}</div>
+<div class="field"><label>New password</label>{{ password_input('new', autocomplete='new-password', minlength=10) }}<span class="muted small">At least 10 characters, with letters and numbers.</span></div>
+<div class="field"><label>Confirm new password</label>{{ password_input('confirm', autocomplete='new-password') }}</div>
+<div><button class="btn primary" type="submit">Update password</button></div>
+{% endmacro %}
+{% macro badge(status, label=None) %}<span class="badge b-{{ status }}">{{ label or STATUS_LABELS.get(status, status|replace('_',' ')|title) }}</span>{% endmacro %}
+{% macro avatar(emp, size='') %}<span class="avatar {{ size }}">{% if emp.photo %}<img src="{{ url_for('static', filename='uploads/' ~ emp.photo) }}" alt="">{% else %}{{ emp.full_name[:1] }}{% endif %}</span>{% endmacro %}
+{% macro person(emp) %}<div class="person">{{ avatar(emp) }}<div><b>{{ emp.full_name }}</b><span class="muted small">{{ emp.employee_code }}</span></div></div>{% endmacro %}
+{% macro pager(page, endpoint) %}
+{% if page.pages > 1 %}{% set args = request.args.to_dict() %}
+<div class="pager"><span class="muted small">Page {{ page.page }} of {{ page.pages }} - {{ page.total }} records</span>
+<span class="actions">{% if page.has_prev %}<a class="btn sm" href="{{ url_for(endpoint, **dict(args, page=page.prev_num)) }}">Previous</a>{% endif %}
+{% if page.has_next %}<a class="btn sm" href="{{ url_for(endpoint, **dict(args, page=page.next_num)) }}">Next</a>{% endif %}</span></div>{% endif %}
+{% endmacro %}
+{% macro correct_dialog() %}
+<dialog id="correctDlg"><form method="post" action="{{ url_for('attendance.correct') }}">{{ csrf() }}
+<input type="hidden" name="employee_id"><input type="hidden" name="date"><input type="hidden" name="next">
+<div><h2>Correct attendance</h2><p class="muted small" id="correctWho" style="margin:4px 0 0"></p></div>
+<div class="field"><label>Status</label><select name="status">
+<option value="present">Present</option><option value="half_day">Half day</option><option value="absent">Absent</option>
+<option value="leave">On leave</option><option value="holiday">Holiday</option><option value="weekly_off">Weekly off</option></select></div>
+<div class="row"><div class="field"><label>Check-in</label><input type="time" name="first_in"></div><div class="field"><label>Check-out</label><input type="time" name="last_out"></div></div>
+<div class="field"><label>Leave type (only if on leave)</label><select name="leave_paid"><option value="paid">Paid leave</option><option value="unpaid">Unpaid leave</option></select></div>
+<div class="field"><label>Reason (required, recorded in audit trail)</label><textarea name="remarks" rows="2" required minlength="5" placeholder="e.g. Device was offline; verified with manager"></textarea></div>
+<div class="actions" style="justify-content:flex-end"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save correction</button></div>
+</form></dialog>
+{% endmacro %}

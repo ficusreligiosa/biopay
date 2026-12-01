@@ -1,0 +1,34 @@
+{% extends 'base.html' %}{% block title %}{{ 'Edit' if emp.id else 'Add' }} employee{% endblock %}
+{% import '_macros.html' as m with context %}
+{% macro v(name, default='') %}{{ form.get(name, default) if form else default }}{% endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>{{ 'Edit ' ~ emp.full_name if emp.id else 'Add employee' }}</h1><p>Fields marked * are required.</p></div></div>
+<form method="post" enctype="multipart/form-data" data-once>{{ m.csrf() }}
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Profile</h2></div><div class="form-grid">
+<div class="field"><label>Employee ID *</label><input name="employee_code" required value="{{ form.get('employee_code') if form else emp.employee_code or '' }}"></div>
+<div class="field span2"><label>Full name *</label><input name="full_name" required value="{{ form.get('full_name') if form else emp.full_name or '' }}"></div>
+<div class="field"><label>Email *</label><input type="email" name="email" required value="{{ form.get('email') if form else emp.email or '' }}"></div>
+<div class="field"><label>Phone</label><input name="phone" value="{{ form.get('phone') if form else emp.phone or '' }}"></div>
+<div class="field"><label>Date of birth{{ ' *' if not emp.id else '' }}</label><input type="date" name="date_of_birth" {{ 'required' if not emp.id else '' }} value="{{ form.get('date_of_birth') if form else (emp.date_of_birth.isoformat() if emp.date_of_birth else '') }}"></div>
+<div class="field"><label>Joining date *</label><input type="date" name="joining_date" required value="{{ form.get('joining_date') if form else emp.joining_date.isoformat() }}"></div>
+<div class="field"><label>Department</label><select name="department_id"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if (form.get('department_id')|string if form else emp.department_id|string) == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Designation</label><input name="designation" value="{{ form.get('designation') if form else emp.designation or '' }}"></div>
+<div class="field"><label>Employment status</label><select name="status">{% for val, l in statuses %}<option value="{{ val }}" {{ 'selected' if (form.get('status') if form else emp.status) == val }}>{{ l }}</option>{% endfor %}</select></div>
+<div class="field"><label>Shift</label><select name="shift_id"><option value="">Default shift</option>{% for s in shifts %}<option value="{{ s.id }}" {{ 'selected' if (form.get('shift_id')|string if form else emp.shift_id|string) == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Device employee ID</label><input name="device_employee_id" value="{{ form.get('device_employee_id') if form else emp.device_employee_id or '' }}" placeholder="ID enrolled on the fingerprint device"><span class="muted small">Separate from the Employee ID. Links punches to this person.</span></div>
+<div class="field"><label>Reporting manager</label><select name="manager_id"><option value="">None</option>{% for mg in managers if mg.id != emp.id %}<option value="{{ mg.id }}" {{ 'selected' if (form.get('manager_id')|string if form else emp.manager_id|string) == mg.id|string }}>{{ mg.full_name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Profile photo</label><input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></div>
+<div class="field span3"><label>Address</label><textarea name="address" rows="2">{{ form.get('address') if form else emp.address or '' }}</textarea></div>
+</div></div>
+<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Monthly salary structure</h2><span class="muted small">Changes are versioned by effective date and recorded in the audit trail.</span></div><div class="form-grid">
+{% set s = sal %}
+<div class="field"><label>Basic salary ({{ cur }})</label><input type="number" step="0.01" min="0" name="basic" value="{{ form.get('basic') if form else (s.basic if s else 0) }}"></div>
+<div class="field"><label>HRA ({{ cur }})</label><input type="number" step="0.01" min="0" name="hra" value="{{ form.get('hra') if form else (s.hra if s else 0) }}"></div>
+<div class="field"><label>Allowances ({{ cur }})</label><input type="number" step="0.01" min="0" name="allowances" value="{{ form.get('allowances') if form else (s.allowances if s else 0) }}"></div>
+<div class="field"><label>Other fixed deductions ({{ cur }})</label><input type="number" step="0.01" min="0" name="other_deductions" value="{{ form.get('other_deductions') if form else (s.other_deductions if s else 0) }}"></div>
+<div class="field"><label>Effective from</label><input type="date" name="effective_from" value="{{ now.date().isoformat() }}"></div>
+<div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="pf_applicable" {{ 'checked' if (not s or s.pf_applicable) }}> Provident fund applies</label></div>
+</div></div>
+{% if not emp.id %}<div class="card" style="margin-bottom:16px"><label class="check"><input type="checkbox" name="create_login" checked> Create a self-service login (username = Employee ID, default password = first 4 letters of name + birth year)</label></div>{% endif %}
+<div class="actions"><button class="btn primary" type="submit">Save employee</button><a class="btn" href="{{ url_for('employees.view', emp_id=emp.id) if emp.id else url_for('employees.index') }}">Cancel</a></div>
+</form>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Import employees{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Import employees</h1><p>Upload an Excel or CSV file. Existing employee IDs and emails are skipped, never overwritten.</p></div>
+<a class="btn" href="{{ url_for('employees.import_template') }}"><i class="fa-solid fa-download"></i>Download template</a></div>
+<div class="card" style="max-width:640px"><form method="post" enctype="multipart/form-data" class="grid" data-once>{{ m.csrf() }}
+<div class="field"><label>File (.xlsx, .xls or .csv)</label><input type="file" name="file" required accept=".xlsx,.xls,.csv"></div>
+<p class="muted small" style="margin:0">Required columns: employee_code, full_name, email. Optional: phone, department, designation, joining_date (YYYY-MM-DD), status, shift, device_employee_id, basic, hra, allowances.</p>
+<div><button class="btn primary" type="submit">Import</button></div></form></div>
+{% if result %}<div class="card" style="margin-top:16px;max-width:640px"><h2>{{ result.created }} employee{{ '' if result.created == 1 else 's' }} imported</h2>
+{% if result.skipped %}<p class="muted">{{ result.skipped|length }} row(s) were skipped:</p><ul>{% for s in result.skipped[:50] %}<li class="small">{{ s }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Biometric devices{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Biometric devices</h1><p>{{ raw_count }} raw punches stored. Only employee IDs and timestamps are imported; fingerprint data is never stored.</p></div>
+<div class="actions"><a class="btn" href="{{ url_for('devices.logs') }}">Raw punch log</a><a class="btn primary" href="{{ url_for('devices.form') }}"><i class="fa-solid fa-plus"></i>Add device</a></div></div>
+<div class="warn-box"><b>No real fingerprint machine is connected.</b> The sample device generates simulated punches. Real hardware needs an adapter written for its exact model and protocol - until then, import a CSV/Excel export from the device software.</div>
+<div class="grid g-2" style="margin-bottom:16px">
+{% for d in devs %}<div class="card"><div class="card-head"><div><h2>{{ d.name }}</h2><span class="muted small">{{ d.manufacturer or 'Unknown maker' }} {{ d.model_number or '' }} - {{ adapters[d.connection_type].label if d.connection_type in adapters else d.connection_type }}</span></div>{{ m.badge(d.status) }}</div>
+<dl class="kv" style="margin-bottom:14px"><dt>Address</dt><dd>{{ d.ip_address or '-' }}{{ ':' ~ d.port if d.port }}</dd><dt>Sync interval</dt><dd>{{ d.sync_interval_minutes }} min</dd>
+<dt>Last sync</dt><dd>{{ d.last_sync_at.strftime('%d %b %Y %H:%M') if d.last_sync_at else 'Never' }}</dd>{% if d.last_error %}<dt>Last error</dt><dd style="color:var(--red)">{{ d.last_error }}</dd>{% endif %}<dt>Enabled</dt><dd>{{ 'Yes' if d.is_active else 'No' }}</dd></dl>
+<div class="actions">
+<form method="post" action="{{ url_for('devices.test', dev_id=d.id) }}">{{ m.csrf() }}<button class="btn sm">Test connection</button></form>
+<form method="post" action="{{ url_for('devices.sync', dev_id=d.id) }}" data-once>{{ m.csrf() }}<button class="btn sm primary" type="submit" {{ 'disabled' if not d.is_active }}><i class="fa-solid fa-rotate"></i>Sync now</button></form>
+<a class="btn sm" href="{{ url_for('devices.form', dev_id=d.id) }}">Settings</a>
+<form method="post" action="{{ url_for('devices.delete', dev_id=d.id) }}">{{ m.csrf() }}<button class="btn sm danger" data-confirm="Remove this device? Devices with stored punches are deactivated instead.">Remove</button></form></div>
+<form method="post" action="{{ url_for('devices.import_file', dev_id=d.id) }}" enctype="multipart/form-data" class="actions" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)" data-once>{{ m.csrf() }}
+<input type="file" name="file" accept=".csv,.xlsx,.xls" required style="width:auto;flex:1;min-width:160px"><button class="btn sm" type="submit"><i class="fa-solid fa-file-import"></i>Import CSV / Excel</button></form></div>
+{% else %}<div class="card empty" style="grid-column:1/-1">No devices yet. Add one to start collecting punches.</div>{% endfor %}</div>
+{% if unmapped %}<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Unmapped device IDs</h2><span class="muted small">Punches with these IDs are stored but not counted until mapped to an employee.</span></div>
+<div class="tbl-wrap"><table><thead><tr><th>Device ID</th><th class="num">Punches</th><th>Map to employee</th></tr></thead><tbody>{% for uid, n, did in unmapped %}<tr><td><b>{{ uid }}</b></td><td class="num">{{ n }}</td>
+<td><form method="post" action="{{ url_for('devices.map_id') }}" class="actions">{{ m.csrf() }}<input type="hidden" name="device_id" value="{{ did }}"><input type="hidden" name="device_user_id" value="{{ uid }}">
+<select name="employee_id" required style="width:auto;min-width:220px"><option value="">Choose employee...</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.full_name }} ({{ e.employee_code }})</option>{% endfor %}</select><button class="btn sm primary">Map</button></form></td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+<div class="card"><div class="card-head"><h2>Recent synchronisations</h2></div><div class="tbl-wrap"><table><thead><tr><th>Started</th><th>Device</th><th>Result</th><th class="num">Fetched</th><th class="num">New</th><th class="num">Duplicates</th><th class="num">Unmapped</th><th>Message</th></tr></thead><tbody>
+{% for l in logs %}<tr><td class="nowrap">{{ l.started_at.strftime('%d %b %H:%M') }}</td><td>{{ l.device.name }}</td><td>{{ m.badge(l.status) }}</td><td class="num">{{ l.fetched }}</td><td class="num">{{ l.inserted }}</td><td class="num">{{ l.duplicates }}</td><td class="num">{{ l.unmapped }}</td><td class="small muted">{{ l.message }}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">No synchronisations yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Record leave{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Record leave for an employee</h1><p>Weekly offs and holidays inside the range are not counted.</p></div></div>
+<div class="card" style="max-width:720px"><form method="post" class="form-grid" data-once>{{ m.csrf() }}
+<div class="field span2"><label>Employee</label><select name="employee_id" required><option value="">Choose...</option>{% for e in emps %}<option value="{{ e.id }}">{{ e.full_name }} ({{ e.employee_code }})</option>{% endfor %}</select></div>
+<div class="field"><label>Leave type</label><select name="leave_type_id" required>{% for t in types %}<option value="{{ t.id }}">{{ t.name }} - {{ 'paid' if t.is_paid else 'unpaid' }}</option>{% endfor %}</select></div>
+<div class="field"><label>From</label><input type="date" name="start_date" required></div><div class="field"><label>To</label><input type="date" name="end_date" required></div><div></div>
+<div class="field span3"><label>Reason</label><textarea name="reason" rows="2" maxlength="500"></textarea></div>
+<label class="check span3"><input type="checkbox" name="auto_approve" checked> Approve immediately</label>
+<div class="span3 actions"><button class="btn primary" type="submit">Save</button><a class="btn" href="{{ url_for('leaves.index') }}">Cancel</a></div></form></div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Users & roles{% endblock %}
+{% import '_macros.html' as m with context %}
+{% block content %}
+<div class="page-head"><div><h1>Users and roles</h1><p>Super Admins manage HR Admins here. Employee logins are created from the employee form.</p></div></div>
+<div class="grid g-12"><div class="card"><div class="card-head"><h2>Add HR Admin</h2></div><form method="post" class="grid" data-once>{{ m.csrf() }}
+<div class="field"><label>Full name</label><input name="full_name" required></div><div class="field"><label>Username</label><input name="username" required></div><div class="field"><label>Email</label><input type="email" name="email" required></div>
+<button class="btn primary">Create with temporary password</button></form></div>
+<div class="tbl-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td><b>{{ u.full_name }}</b><br><span class="muted small">{{ u.username }}</span></td><td>{{ u.role_label }}</td><td class="small">{{ u.last_login.strftime('%d %b %Y %H:%M') if u.last_login else 'Never' }}</td><td>{{ m.badge('active' if u.is_enabled else 'inactive') }}</td>
+<td class="right nowrap"><form method="post" action="{{ url_for('settings.user_action', uid=u.id, action='reset') }}" style="display:inline">{{ m.csrf() }}<button class="btn sm" data-confirm="Reset the password for {{ u.username }}?">Reset password</button></form>
+{% if u.id != current_user.id %}<form method="post" action="{{ url_for('settings.user_action', uid=u.id, action='toggle') }}" style="display:inline">{{ m.csrf() }}<button class="btn sm {{ 'danger' if u.is_enabled }}">{{ 'Disable' if u.is_enabled else 'Enable' }}</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
