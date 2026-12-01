@@ -5,10 +5,10 @@
 <div class="page-head"><div><h1>{{ 'Edit ' ~ emp.full_name if emp.id else 'Add employee' }}</h1><p>Fields marked * are required.</p></div></div>
 <form method="post" enctype="multipart/form-data" data-once>{{ m.csrf() }}
 <div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Profile</h2></div><div class="form-grid">
-<div class="field"><label>Employee ID *</label><input name="employee_code" required value="{{ form.get('employee_code') if form else emp.employee_code or '' }}"></div>
+<div class="field"><label>Employee ID *</label><input name="employee_code" spellcheck="false" required value="{{ form.get('employee_code') if form else emp.employee_code or '' }}"></div>
 <div class="field span2"><label>Full name *</label><input name="full_name" required value="{{ form.get('full_name') if form else emp.full_name or '' }}"></div>
-<div class="field"><label>Email *</label><input type="email" name="email" required value="{{ form.get('email') if form else emp.email or '' }}"></div>
-<div class="field"><label>Phone</label><input name="phone" value="{{ form.get('phone') if form else emp.phone or '' }}"></div>
+<div class="field"><label>Email *</label><input type="email" name="email" spellcheck="false" required value="{{ form.get('email') if form else emp.email or '' }}"></div>
+<div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ form.get('phone') if form else emp.phone or '' }}"></div>
 <div class="field"><label>Date of birth{{ ' *' if not emp.id else '' }}</label><input type="date" name="date_of_birth" {{ 'required' if not emp.id else '' }} value="{{ form.get('date_of_birth') if form else (emp.date_of_birth.isoformat() if emp.date_of_birth else '') }}"></div>
 <div class="field"><label>Joining date *</label><input type="date" name="joining_date" required value="{{ form.get('joining_date') if form else emp.joining_date.isoformat() }}"></div>
 <div class="field"><label>Department</label><select name="department_id"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if (form.get('department_id')|string if form else emp.department_id|string) == d.id|string }}>{{ d.name }}</option>{% endfor %}</select></div>

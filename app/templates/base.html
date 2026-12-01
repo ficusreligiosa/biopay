@@ -8,17 +8,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>{% block title %}{% endblock %} - BioPay {{ brand_suffix }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fa/css/all.min.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
-<body>
+<body class="{{ 'has-mob-nav' if current_user.is_authenticated and not current_user.is_hr else '' }}">
+<a class="skip-link" href="#mainContent">Skip to content</a>
 {% set ep = request.endpoint or '' %}
-{% macro nav(endpoint, icon, label, prefix=None) %}<a href="{{ url_for(endpoint) }}" class="{{ 'active' if ep.startswith(prefix or endpoint) else '' }}"><i class="fa-solid {{ icon }}"></i>{{ label }}</a>{% endmacro %}
+{% macro nav(endpoint, icon, label, prefix=None) %}<a href="{{ url_for(endpoint) }}" class="{{ 'active' if ep.startswith(prefix or endpoint) else '' }}"><i class="fa-solid {{ icon }}" aria-hidden="true"></i>{{ label }}</a>{% endmacro %}
 <div class="shell">
 <aside class="sidebar">
-  <div class="brand"><i class="fa-solid fa-fingerprint"></i>BioPay {{ brand_suffix }}</div>
+  <div class="brand" translate="no"><i class="fa-solid fa-fingerprint" aria-hidden="true"></i>BioPay {{ brand_suffix }}</div>
   <nav class="nav">
   {% if current_user.is_hr %}
     {{ nav('dashboard.index','fa-chart-pie','Dashboard','dashboard') }}
@@ -53,11 +55,19 @@
       <div class="who"><b style="font-size:.88rem">{{ current_user.full_name }}</b><br><span class="muted small">{{ current_user.role_label }}</span></div>
     </a>
   </header>
-  <main class="content">
-    {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flash-wrap">{% for c, t in msgs %}<div class="flash {{ c }}" role="status">{{ t }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+  <main class="content" id="mainContent">
+    {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flash-wrap" aria-live="polite">{% for c, t in msgs %}<div class="flash {{ c }}" role="status">{{ t }}</div>{% endfor %}</div>{% endif %}{% endwith %}
     {% block content %}{% endblock %}
   </main>
 </div></div>
+{% if current_user.is_authenticated and not current_user.is_hr %}
+<nav class="mob-nav" aria-label="Employee navigation">
+  <a href="{{ url_for('me.home') }}" class="{{ 'active' if ep == 'me.home' else '' }}"><i class="fa-solid fa-house"></i><span>Home</span></a>
+  <a href="{{ url_for('me.attendance') }}" class="{{ 'active' if ep == 'me.attendance' else '' }}"><i class="fa-solid fa-clock"></i><span>Attendance</span></a>
+  <a href="{{ url_for('me.leaves') }}" class="{{ 'active' if ep.startswith('me.leave') or ep == 'me.leaves' else '' }}"><i class="fa-solid fa-umbrella-beach"></i><span>Leaves</span></a>
+  <a href="{{ url_for('me.payslips') }}" class="{{ 'active' if ep.startswith('me.payslip') else '' }}"><i class="fa-solid fa-file-invoice-dollar"></i><span>Payslips</span></a>
+</nav>
+{% endif %}
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body></html>

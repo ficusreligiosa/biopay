@@ -1,20 +1,32 @@
 {% extends 'base.html' %}{% block title %}My dashboard{% endblock %}
 {% import '_macros.html' as m with context %}
 {% block content %}
-<div class="page-head"><div><h1><span id="greetWord">{{ greeting or 'Hello' }}</span>, {{ emp.full_name.split(' ')[0] }}</h1></div></div>
-<div class="card punch-card" style="margin-bottom:16px; padding:18px 20px; border-left:4px solid {% if punch_state == 'punched_in' %}#16a34a{% elif punch_state == 'punched_out' %}#2563eb{% else %}#94a3b8{% endif %};">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+{% set sky_cls = 'sky-morning' if greeting == 'Good morning' else ('sky-afternoon' if greeting == 'Good afternoon' else 'sky-evening') %}
+<div class="sky-hero punch-card {{ sky_cls }} {{ 'is-punched' if punch_state == 'punched_in' else '' }}" id="skyHero">
+  <svg class="sky-art" viewBox="0 0 360 126" fill="none" aria-hidden="true">
+    <path d="M40 112 Q180 24 320 112" stroke="currentColor" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <g class="sky-stars" fill="currentColor">
+      <circle cx="84" cy="30" r="1.5"/><circle cx="145" cy="18" r="1.2"/><circle cx="290" cy="34" r="1.6"/>
+    </g>
+    <g class="sky-orb">
+      <circle class="sky-halo sky-sun-fill" cx="210" cy="82" r="34" fill="#f59e0b" fill-opacity="0.22"/>
+      <circle class="sky-sun-fill" cx="210" cy="82" r="24" fill="#f59e0b" fill-opacity="0.22"/>
+      <circle class="sky-sun-fill" cx="210" cy="82" r="15" fill="#f59e0b"/>
+      <circle class="sky-halo sky-moon-fill" cx="214" cy="80" r="28" fill="#fde68a" fill-opacity="0.22"/>
+      <path class="sky-moon-fill" d="M214 66a15 15 0 1 0 14 21 12 12 0 0 1-14-21Z" fill="#fde68a"/>
+    </g>
+    <path d="M0 108 Q90 92 180 104 T360 98 L360 126 L0 126 Z" fill="currentColor" fill-opacity="0.06"/>
+  </svg>
+  <div class="sky-body">
+    <h1 class="sky-greet"><span id="greetWord">{{ greeting or 'Hello' }}</span>, {{ emp.full_name.split(' ')[0] }}</h1>
     <div class="punch-meta">
-      <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:600;">
-        <i class="fa-solid fa-fingerprint"></i> Web Attendance &amp; Punch Status
-      </div>
-      <div style="font-size:1.15rem; font-weight:700; margin-top:4px; display:flex; align-items:center; gap:8px;">
+      <div class="punch-title" style="font-size:0.98rem; font-weight:620; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         {% if punch_state == 'punched_in' %}
-          <span style="color:#16a34a;"><i class="fa-solid fa-circle" style="font-size:0.6rem; vertical-align:middle;"></i> Clocked In</span>
-          <span class="muted" style="font-size:0.9rem; font-weight:normal;">(In at {{ today_row.first_in|t if today_row and today_row.first_in else today_punches[-1].punch_time.strftime('%I:%M %p') }})</span>
+          <span style="color:#15803d;"><i class="fa-solid fa-circle" style="font-size:0.55rem; vertical-align:middle;"></i> Clocked In</span>
+          <span class="muted" style="font-size:0.88rem; font-weight:normal;">(In at {{ today_row.first_in|t if today_row and today_row.first_in else today_punches[-1].punch_time.strftime('%I:%M %p') }})</span>
         {% elif punch_state == 'punched_out' %}
-          <span style="color:#2563eb;"><i class="fa-solid fa-circle-check"></i> Clocked Out</span>
-          <span class="muted" style="font-size:0.9rem; font-weight:normal;">(Worked: {{ today_row.worked_minutes|hm if today_row else '0m' }})</span>
+          <span><i class="fa-solid fa-circle-check" style="color:var(--blue);"></i> Clocked Out</span>
+          <span class="muted" style="font-size:0.88rem; font-weight:normal;">(Worked: {{ today_row.worked_minutes|hm if today_row else '0m' }})</span>
         {% else %}
           <span class="muted"><i class="fa-regular fa-clock"></i> Not Clocked In Today</span>
         {% endif %}
@@ -26,34 +38,34 @@
         {% if today_row and today_row.last_out %}&bull; Last Out: <b>{{ today_row.last_out|t }}</b>{% endif %}
       </div>
       {% if geofence %}
-      <div class="small" style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="geoBanner">
-        <i class="fa-solid fa-location-dot" style="color:var(--blue);"></i>
+      <div class="small" style="margin-top:6px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;" id="geoBanner" aria-live="polite">
+        <i class="fa-solid fa-location-dot" style="color:var(--blue);" aria-hidden="true"></i>
         <span class="muted">Office geofence: <b>{{ geofence.name }}</b> (within {{ geofence.radius }}m)</span>
-        <span id="geoCheckBadge" class="badge b-unknown">Checking GPS...</span>
+        <span id="geoCheckBadge" class="badge b-unknown">Checking GPS…</span>
       </div>
       {% endif %}
     </div>
-    <div class="punch-action">
-      <form method="post" action="{{ url_for('me.punch') }}" id="punchForm" style="margin:0; display:inline-flex; gap:10px;">
-        {{ m.csrf() }}
-        <input type="hidden" name="punch_reason" id="punchReasonInp">
-        {% if geofence %}
-          <input type="hidden" name="latitude" id="punchLat">
-          <input type="hidden" name="longitude" id="punchLng">
-        {% endif %}
-        {% if punch_state != 'punched_in' %}
-          <input type="hidden" name="action" value="in">
-          <button type="submit" id="punchBtn" class="btn primary" style="padding:10px 22px; font-weight:600; font-size:0.95rem;">
-            <i class="fa-solid fa-right-to-bracket"></i> Punch In
-          </button>
-        {% else %}
-          <input type="hidden" name="action" value="out">
-          <button type="submit" id="punchBtn" class="btn danger" style="padding:10px 22px; font-weight:600; font-size:0.95rem;">
-            <i class="fa-solid fa-right-from-bracket"></i> Punch Out
-          </button>
-        {% endif %}
-      </form>
-    </div>
+  </div>
+  <div class="punch-action">
+    <form method="post" action="{{ url_for('me.punch') }}" id="punchForm" style="margin:0; display:inline-flex; gap:10px;">
+      {{ m.csrf() }}
+      <input type="hidden" name="punch_reason" id="punchReasonInp">
+      {% if geofence %}
+        <input type="hidden" name="latitude" id="punchLat">
+        <input type="hidden" name="longitude" id="punchLng">
+      {% endif %}
+      {% if punch_state != 'punched_in' %}
+        <input type="hidden" name="action" value="in">
+        <button type="submit" id="punchBtn" class="btn primary" style="padding:11px 22px; font-weight:600; font-size:0.95rem;">
+          <i class="fa-solid fa-right-to-bracket"></i> Punch In
+        </button>
+      {% else %}
+        <input type="hidden" name="action" value="out">
+        <button type="submit" id="punchBtn" class="btn danger" style="padding:11px 22px; font-weight:600; font-size:0.95rem;">
+          <i class="fa-solid fa-right-from-bracket"></i> Punch Out
+        </button>
+      {% endif %}
+    </form>
   </div>
 </div>
 <div class="grid g-4 kpi-grid" style="margin-bottom:16px">
@@ -128,9 +140,16 @@
 <script>
 (function(){
   var gw = document.getElementById('greetWord');
+  var hero = document.getElementById('skyHero');
+  var h = new Date().getHours();
   if (gw) {
-    var h = new Date().getHours();
     gw.textContent = (h >= 5 && h < 12) ? 'Good morning' : (h >= 12 && h < 17) ? 'Good afternoon' : 'Good evening';
+  }
+  if (hero) {
+    hero.classList.remove('sky-morning', 'sky-afternoon', 'sky-evening', 'sky-night');
+    var cls = (h >= 5 && h < 12) ? 'sky-morning' : (h >= 12 && h < 17) ? 'sky-afternoon' : (h >= 17 && h < 20) ? 'sky-evening' : 'sky-night';
+    hero.classList.add(cls);
+    requestAnimationFrame(function(){ hero.classList.add('sky-ready'); });
   }
 })();
 </script>
@@ -233,7 +252,7 @@
       return;
     }
     btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking location...';
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Checking location…';
     navigator.geolocation.getCurrentPosition(function(pos){
       var dist = haversine(officeLat, officeLng, pos.coords.latitude, pos.coords.longitude);
       showGeoState(dist);

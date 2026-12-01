@@ -28,48 +28,39 @@
   </a>
 </div>
 
-<!-- 2. The 4-Step Workflow Cards -->
-<h2 style="font-size:1.15rem; margin-bottom:12px; color:var(--text);"><i class="fa-solid fa-list-check" style="margin-right:6px; color:var(--blue);"></i>Core Workflow</h2>
+<!-- 2. Action Center & Quick Links -->
 <div class="grid g-4" style="margin-bottom:24px">
-  <!-- Step 1 -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid var(--blue);">
-    <div>
-      <div style="font-size:0.8rem; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 1</div>
-      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-users" style="margin-right:6px;"></i>Employees &amp; Salary</h3>
-      <p class="small muted" style="margin:0 0 16px;">Employee details, joining date, and salary structure (Basic + HRA + Allowances).</p>
+  <a href="{{ url_for('employees.index') }}" class="action-card">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="ac-ico"><i class="fa-solid fa-users"></i></span>
+      <div><b>Employees &amp; Salary</b><div class="small muted">{{ total_employees }} active staff</div></div>
     </div>
-    <a href="{{ url_for('employees.index') }}" class="btn sm primary"><i class="fa-solid fa-arrow-right"></i> Open Employees</a>
-  </div>
+    <i class="fa-solid fa-chevron-right muted small"></i>
+  </a>
 
-  <!-- Step 2 -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #16a34a;">
-    <div>
-      <div style="font-size:0.8rem; font-weight:700; color:#16a34a; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 2</div>
-      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-clock" style="margin-right:6px;"></i>Attendance &amp; Punches</h3>
-      <p class="small muted" style="margin:0 0 16px;">Daily punch-in and punch-out records from Web portal and Biometric devices.</p>
+  <a href="{{ url_for('attendance.daily') }}" class="action-card">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="ac-ico"><i class="fa-solid fa-clock"></i></span>
+      <div><b>Daily Attendance</b><div class="small muted">Punches &amp; overrides</div></div>
     </div>
-    <a href="{{ url_for('attendance.daily') }}" class="btn sm primary" style="background:#16a34a; border-color:#16a34a;"><i class="fa-solid fa-arrow-right"></i> View Attendance</a>
-  </div>
+    <i class="fa-solid fa-chevron-right muted small"></i>
+  </a>
 
-  <!-- Step 3 -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #d97706;">
-    <div>
-      <div style="font-size:0.8rem; font-weight:700; color:#d97706; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 3</div>
-      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-umbrella-beach" style="margin-right:6px;"></i>Paid Leaves</h3>
-      <p class="small muted" style="margin:0 0 16px;">Track paid leave balances. Approved paid leaves do not deduct from employee salary.</p>
+  <a href="{{ url_for('leaves.index') }}" class="action-card {{ 'has-alert' if pending_leaves else '' }}">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="ac-ico"><i class="fa-solid fa-umbrella-beach"></i></span>
+      <div><b>Leave Requests</b><div class="small muted">{{ pending_leaves ~ ' pending approval' if pending_leaves else 'All caught up' }}</div></div>
     </div>
-    <a href="{{ url_for('leaves.index') }}" class="btn sm primary" style="background:#d97706; border-color:#d97706;"><i class="fa-solid fa-arrow-right"></i> Manage Leaves {% if pending_leaves %}({{ pending_leaves }}){% endif %}</a>
-  </div>
+    <i class="fa-solid fa-chevron-right muted small"></i>
+  </a>
 
-  <!-- Step 4 -->
-  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; border-top:3px solid #9333ea;">
-    <div>
-      <div style="font-size:0.8rem; font-weight:700; color:#9333ea; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px;">Step 4</div>
-      <h3 style="margin:0 0 8px; font-size:1.05rem;"><i class="fa-solid fa-wallet" style="margin-right:6px;"></i>Calculate Salary</h3>
-      <p class="small muted" style="margin:0 0 16px;">Calculate monthly payroll based on worked time, half-days, and unpaid days.</p>
+  <a href="{{ url_for('payroll.index') }}" class="action-card is-accent">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="ac-ico"><i class="fa-solid fa-wallet"></i></span>
+      <div><b>Calculate Salary</b><div class="small muted">{{ (current_payroll.status|title ~ ' (' ~ current_payroll.period_label ~ ')') if current_payroll else 'Run monthly payroll' }}</div></div>
     </div>
-    <a href="{{ url_for('payroll.index') }}" class="btn sm primary" style="background:#9333ea; border-color:#9333ea;"><i class="fa-solid fa-arrow-right"></i> Calculate Salary</a>
-  </div>
+    <i class="fa-solid fa-chevron-right muted small"></i>
+  </a>
 </div>
 
 <!-- 3. Today's Punches Table -->
